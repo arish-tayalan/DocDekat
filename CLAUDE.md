@@ -130,7 +130,7 @@ to next tier" on the doctor dashboard.
 ## Working rules
 - TypeScript strict; small reusable components in `components/`, screens in `app/`,
   Supabase queries in `lib/`.
-- Every new table gets RLS policies in the same migration.
+- Every new table gets RLS policies **and explicit GRANTs** (e.g. `grant select on public.x to authenticated`) in the same migration; this project does not auto-expose new tables to the API.
 - Use sample/fake data only. Label it as sample in the UI where it could be mistaken as real.
 - Keep the 999 emergency notice on symptom and home screens.
 - Commit after each working step with a clear message. Don't commit `.env`.
