@@ -105,9 +105,11 @@ begin
   reset role;
 
   -- Always abort so nothing is saved (fake users and the temporary grant vanish).
-  raise exception E'RESULT: %\n(Rolled back on purpose; nothing was saved.)\n%',
+  -- Failures come first: the CLI cuts long error messages, so the important lines go at the top.
+  raise exception E'RESULT: %\n%\n(Rolled back on purpose; nothing was saved.)\n%',
     case when failed = 0 then 'ALL ' || total || ' TESTS PASSED'
          else failed || ' of ' || total || ' FAILED' end,
+    coalesce((select string_agg(l, E'\n') from unnest(string_to_array(report, E'\n')) l where l like 'FAIL%'), ''),
     report;
 end;
 $$;

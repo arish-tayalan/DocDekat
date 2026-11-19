@@ -48,7 +48,7 @@ export const OPEN_STATUSES: ConsultStatus[] = ['requested', 'accepted', 'active'
 // cannot get new listeners. Several screens listen at once (Home + symptoms + chat), so every
 // listener gets its own unique channel name.
 let channelCounter = 0;
-function channelName(base: string): string {
+export function channelName(base: string): string {
   channelCounter += 1;
   return `${base}-${channelCounter}`;
 }

@@ -9,6 +9,7 @@ export default function AppLayout() {
       <Stack.Screen name="symptoms" />
       <Stack.Screen name="doctors" />
       <Stack.Screen name="consult/[id]" />
+      <Stack.Screen name="issue-record" />
     </Stack>
   );
 }
