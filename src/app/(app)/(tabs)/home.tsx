@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DoctorStatusBanner } from '@/components/DoctorStatusBanner';
@@ -7,6 +8,7 @@ import { useMyDoctor } from '@/lib/doctor';
 
 // Temporary Home. The real Home / Doctor dashboard come in later steps.
 export default function Home() {
+  const router = useRouter();
   const { profile, session } = useAuth();
   const isDoctor = profile?.role === 'doctor';
   const doctor = useMyDoctor(session?.user.id, isDoctor);
@@ -21,6 +23,16 @@ export default function Home() {
       </View>
 
       {isDoctor && !doctor.isLoading && <DoctorStatusBanner doctor={doctor.data} />}
+
+      {profile?.role === 'patient' && (
+        <Pressable
+          onPress={() => router.push('/doctors')}
+          className="min-h-[64px] gap-1 rounded-2xl bg-primary p-4 active:bg-primary-pressed"
+        >
+          <Text className="text-lg font-semibold text-white">Not feeling well?</Text>
+          <Text className="text-white">Find doctors near you</Text>
+        </Pressable>
+      )}
 
       <View className="mt-auto mb-4 rounded-2xl border border-line bg-card p-4">
         <Text className="text-sm text-muted">In an emergency, call 999.</Text>
