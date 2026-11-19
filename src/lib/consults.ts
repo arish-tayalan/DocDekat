@@ -37,6 +37,7 @@ export type Consult = {
   doctor_name: string | null;
   doctor_clinic: string | null;
   doctor_specialty: string | null;
+  closed_reason: 'doctor_completed' | 'patient_left' | 'auto_closed' | null;
 };
 
 export type Message = { id: string; consult_id: string; sender_id: string; body: string; created_at: string };
@@ -245,7 +246,9 @@ export function useRequestConsult() {
 }
 
 // cancel / accept / decline / complete share the same shape: call a function with the consult id.
-function useConsultAction(fn: 'cancel_consult' | 'accept_consult' | 'decline_consult' | 'complete_consult') {
+function useConsultAction(
+  fn: 'cancel_consult' | 'end_consult' | 'accept_consult' | 'decline_consult' | 'complete_consult',
+) {
   const invalidate = useInvalidateConsults();
   return useMutation({
     mutationFn: async (consultId: string) => {
@@ -257,6 +260,7 @@ function useConsultAction(fn: 'cancel_consult' | 'accept_consult' | 'decline_con
 }
 
 export const useCancelConsult = () => useConsultAction('cancel_consult');
+export const useEndConsult = () => useConsultAction('end_consult'); // patient leaves an accepted/active consult
 export const useAcceptConsult = () => useConsultAction('accept_consult');
 export const useDeclineConsult = () => useConsultAction('decline_consult');
 export const useCompleteConsult = () => useConsultAction('complete_consult');
@@ -282,29 +286,28 @@ export function useSendMessage(consultId?: string) {
   });
 }
 
-// ---- Doctor: patient's health summary (only readable during an accepted/active consult) -----
+// ---- Doctor: patient's health summary ------------------------------------------------------
+// Read through the consult_patient_health view: only age, sex, blood type, allergies and
+// conditions/medicines, during an accepted/active consult, and only if the patient shares.
+// No phone, no emergency contact, no date of birth (the database never returns them).
 
 export type PatientHealthSummary = {
-  date_of_birth: string | null;
+  age: number | null;
   sex: string | null;
   blood_type: string | null;
-  height_cm: number | null;
-  weight_kg: number | null;
   allergies: string[];
   conditions: string;
-  emergency_name: string | null;
-  emergency_phone: string | null;
 };
 
-export function usePatientHealthForDoctor(patientId?: string, enabled = true) {
+export function usePatientHealthForDoctor(consultId?: string, enabled = true) {
   return useQuery({
-    queryKey: ['patient_health_for_doctor', patientId],
-    enabled: !!patientId && enabled,
+    queryKey: ['patient_health_for_doctor', consultId],
+    enabled: !!consultId && enabled,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('patient_health')
-        .select('date_of_birth, sex, blood_type, height_cm, weight_kg, allergies, conditions, emergency_name, emergency_phone')
-        .eq('patient_id', patientId!)
+        .from('consult_patient_health')
+        .select('age, sex, blood_type, allergies, conditions')
+        .eq('consult_id', consultId!)
         .maybeSingle();
       if (error) throw new Error(errorText(error));
       return data as PatientHealthSummary | null; // null = patient is not sharing

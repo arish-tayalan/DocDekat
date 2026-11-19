@@ -23,12 +23,12 @@ import {
   useConsult,
   useConsultRealtime,
   useDeclineConsult,
+  useEndConsult,
   useMessages,
   usePatientHealthForDoctor,
   useSendMessage,
   type Consult,
 } from '@/lib/consults';
-import { ageFromDob } from '@/lib/health';
 
 function useNow(everyMs = 1000) {
   const [now, setNow] = useState(Date.now());
@@ -49,10 +49,9 @@ function countdown(toIso: string, now: number) {
 function PatientHealthCard({ consult }: { consult: Consult }) {
   const [open, setOpen] = useState(false);
   const live = consult.status === 'accepted' || consult.status === 'active';
-  const health = usePatientHealthForDoctor(consult.patient_id, live);
+  const health = usePatientHealthForDoctor(consult.id, live);
   if (!live) return null;
   const h = health.data;
-  const age = ageFromDob(h?.date_of_birth ?? null);
 
   return (
     <View className="rounded-2xl border border-line bg-card">
@@ -70,22 +69,16 @@ function PatientHealthCard({ consult }: { consult: Consult }) {
           {h && (
             <>
               <Text className="text-sm text-ink">
-                {age !== null ? `${age} years` : 'Age n/a'} · {h.sex ?? 'sex n/a'}
-                {h.blood_type ? ` · ${h.blood_type}` : ''}
-              </Text>
-              <Text className="text-sm text-ink">
-                {h.height_cm ? `${h.height_cm} cm` : 'Height n/a'} · {h.weight_kg ? `${h.weight_kg} kg` : 'Weight n/a'}
+                {h.age !== null ? `${h.age} years` : 'Age n/a'} · {h.sex ?? 'sex n/a'}
+                {h.blood_type ? ` · Blood type ${h.blood_type}` : ''}
               </Text>
               <Text className="text-sm text-ink">
                 Allergies: {h.allergies.length > 0 ? h.allergies.join(', ') : 'none known'}
               </Text>
-              {h.conditions ? <Text className="text-sm text-ink">Conditions/medicines: {h.conditions}</Text> : null}
-              {h.emergency_name ? (
-                <Text className="text-sm text-muted">
-                  Emergency contact: {h.emergency_name}
-                  {h.emergency_phone ? ` (${h.emergency_phone})` : ''}
-                </Text>
-              ) : null}
+              <Text className="text-sm text-ink">
+                Conditions & medicines: {h.conditions ? h.conditions : 'none listed'}
+              </Text>
+              <Text className="text-xs text-muted">Contact details are not shared with doctors.</Text>
             </>
           )}
         </View>
@@ -106,6 +99,8 @@ export default function ConsultScreen() {
   const messagesQuery = useMessages(id);
   const send = useSendMessage(id);
   const cancel = useCancelConsult();
+  const endConsult = useEndConsult();
+  const [confirmLeave, setConfirmLeave] = useState(false);
   const accept = useAcceptConsult();
   const decline = useDeclineConsult();
   const complete = useCompleteConsult();
@@ -175,6 +170,8 @@ export default function ConsultScreen() {
   if (waiting) statusLine = isDoctor ? 'New request' : `Waiting for ${consult.doctor_name ?? 'the doctor'} to accept`;
   else if (expired) statusLine = 'No reply in time. This request expired.';
   else if (consult.status === 'declined') statusLine = 'The doctor could not take this consult.';
+  else if (consult.closed_reason === 'auto_closed') statusLine = 'This consult closed after 2 hours without messages.';
+  else if (consult.closed_reason === 'patient_left') statusLine = isDoctor ? 'The patient left this consult.' : 'You left this consult.';
   else if (consult.status === 'cancelled') statusLine = 'This consult was cancelled.';
   else if (consult.status === 'completed') statusLine = 'This consult has ended.';
 
@@ -235,13 +232,35 @@ export default function ConsultScreen() {
                 </View>
               )}
 
-              {!isDoctor && (waiting || consult.status === 'accepted') && (
+              {!isDoctor && waiting && (
                 <Button
                   title="Cancel request"
                   variant="secondary"
                   loading={cancel.isPending}
                   onPress={() => run(() => cancel.mutateAsync(consult.id))}
                 />
+              )}
+
+              {/* Patients can always leave an accepted or active consult (two taps, so it is not accidental). */}
+              {!isDoctor && chatOpen && !confirmLeave && (
+                <Button title="Leave consult" variant="secondary" onPress={() => setConfirmLeave(true)} />
+              )}
+              {!isDoctor && chatOpen && confirmLeave && (
+                <View className="gap-2 rounded-2xl border border-line bg-card p-4">
+                  <Text className="text-ink">Leave this consult? The chat will close for both of you.</Text>
+                  <View className="flex-row gap-3">
+                    <View className="flex-1">
+                      <Button
+                        title="Yes, leave"
+                        loading={endConsult.isPending}
+                        onPress={() => run(async () => { await endConsult.mutateAsync(consult.id); setConfirmLeave(false); })}
+                      />
+                    </View>
+                    <View className="flex-1">
+                      <Button title="Stay" variant="secondary" onPress={() => setConfirmLeave(false)} />
+                    </View>
+                  </View>
+                </View>
               )}
 
               {!isDoctor && (expired || consult.status === 'declined') && (

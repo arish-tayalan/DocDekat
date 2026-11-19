@@ -18,6 +18,11 @@ declare
   p3 uuid := 'ffffffff-0000-4000-8000-000000000103';  -- health complete, has a stale request
   p4 uuid := 'ffffffff-0000-4000-8000-000000000104';  -- health complete, share_with_doctor = false
   p5 uuid := 'ffffffff-0000-4000-8000-000000000105';  -- health complete, no consult with D1
+  p6 uuid := 'ffffffff-0000-4000-8000-000000000106';  -- active consult, will LEAVE
+  p7 uuid := 'ffffffff-0000-4000-8000-000000000107';  -- accepted consult, will LEAVE
+  p8 uuid := 'ffffffff-0000-4000-8000-000000000108';  -- active consult idle for 3 hours
+  p9 uuid := 'ffffffff-0000-4000-8000-000000000109';  -- active consult, old but a message 10 min ago
+  p10 uuid := 'ffffffff-0000-4000-8000-00000000010a'; -- accepted consult idle for 3 hours, no messages
   d1 uuid := 'ffffffff-0000-4000-8000-000000000201';
   d2 uuid := 'ffffffff-0000-4000-8000-000000000202';
   d3 uuid := 'ffffffff-0000-4000-8000-000000000203';  -- offline
@@ -26,6 +31,7 @@ declare
   t      record;
   n      int;
   ok     boolean;
+  extra  text;
   detail text;
   report text := '';
   total  int := 0;
@@ -44,6 +50,11 @@ begin
     (p3, 'ct.p3@docdekat.invalid', 'patient', 'Chandra Devi'),
     (p4, 'ct.p4@docdekat.invalid', 'patient', 'Daniel Lee'),
     (p5, 'ct.p5@docdekat.invalid', 'patient', 'Elena Wong'),
+    (p6, 'ct.p6@docdekat.invalid', 'patient', 'Farid Hamid'),
+    (p7, 'ct.p7@docdekat.invalid', 'patient', 'Grace Lim'),
+    (p8, 'ct.p8@docdekat.invalid', 'patient', 'Hari Nair'),
+    (p9, 'ct.p9@docdekat.invalid', 'patient', 'Ina Sari'),
+    (p10, 'ct.p10@docdekat.invalid', 'patient', 'Jun Wei'),
     (d1, 'ct.d1@docdekat.invalid', 'doctor',  'Dr. One'),
     (d2, 'ct.d2@docdekat.invalid', 'doctor',  'Dr. Two'),
     (d3, 'ct.d3@docdekat.invalid', 'doctor',  'Dr. Three')
@@ -59,7 +70,28 @@ begin
     (p2, '1990-01-01', null,     false, true),   -- no sex, allergies not answered
     (p3, '1985-05-05', 'male',   true,  true),
     (p4, '1980-03-03', 'male',   true,  false),
-    (p5, '1975-07-07', 'female', true,  true);
+    (p5, '1975-07-07', 'female', true,  true),
+    (p8, '1970-01-01', 'male',   true,  true);
+
+  -- p1 also has the things a doctor must NOT see.
+  update public.patient_health
+     set emergency_name = 'Secret Contact', emergency_phone = '+60 12-999 0000',
+         height_cm = 160, weight_kg = 55, conditions = 'Asthma; salbutamol inhaler', blood_type = 'O+',
+         allergies = array['Penicillin']
+   where patient_id = p1;
+
+  -- Structural check: the doctor's health view exposes only the minimal columns.
+  select string_agg(column_name, ', ') into extra
+  from information_schema.columns
+  where table_schema = 'public' and table_name = 'consult_patient_health'
+    and column_name not in ('consult_id', 'patient_id', 'age', 'sex', 'blood_type', 'allergies', 'conditions');
+  total := total + 1;
+  if extra is null then
+    report := report || E'\nPASS  consult_patient_health has only age, sex, blood type, allergies, conditions';
+  else
+    failed := failed + 1;
+    report := report || E'\nFAIL  consult_patient_health has unexpected columns: ' || extra;
+  end if;
 
   for t in
     select * from (values
@@ -104,8 +136,10 @@ begin
         'select * from public.consults where id = ' || c1, 'zero_rows', null),
       ('D1 sees only the patient''s FIRST name before accepting', 'authenticated', d1, null,
         'select * from public.consult_details where id = ' || c1 || ' and patient_name = ''Alya''', 'rows', null),
-      ('D1 cannot read P1''s health profile before accepting', 'authenticated', d1, null,
+      ('D1 cannot read P1''s health profile before accepting (table)', 'authenticated', d1, null,
         format('select * from public.patient_health where patient_id = %L', p1), 'zero_rows', null),
+      ('D1 cannot see P1''s health summary before accepting (view)', 'authenticated', d1, null,
+        format('select * from public.consult_patient_health where patient_id = %L', p1), 'zero_rows', null),
 
       -- ===== accepting =====
       ('D1 accepts (allowed)', 'authenticated', d1, null,
@@ -114,8 +148,22 @@ begin
         'select public.accept_consult(' || c1 || ')', 'error', 'no longer open'),
       ('accepted_at is stored (for the tier calculation)', 'admin', null, null,
         'select * from public.consults where id = ' || c1 || ' and accepted_at is not null and accepted_at >= requested_at', 'rows', null),
-      ('D1 can now read P1''s health profile', 'authenticated', d1, null,
-        format('select * from public.patient_health where patient_id = %L', p1), 'rows', null),
+      ('D1 sees the minimal health summary once accepted (age, sex, blood type, allergies, conditions)', 'authenticated', d1, null,
+        format('select * from public.consult_patient_health where patient_id = %L and age is not null and sex = %L and blood_type = %L and allergies = array[%L] and conditions like %L', p1, 'female', 'O+', 'Penicillin', 'Asthma%'), 'rows', null),
+      ('D1 still cannot read the raw patient_health table, even when accepted', 'authenticated', d1, null,
+        format('select * from public.patient_health where patient_id = %L', p1), 'zero_rows', null),
+      ('D1 cannot get the emergency phone from the summary view', 'authenticated', d1, null,
+        format('select emergency_phone from public.consult_patient_health where patient_id = %L', p1), 'error', 'does not exist'),
+      ('D1 cannot get the date of birth from the summary view', 'authenticated', d1, null,
+        format('select date_of_birth from public.consult_patient_health where patient_id = %L', p1), 'error', 'does not exist'),
+      ('D1 cannot get the emergency contact from the raw table either', 'authenticated', d1, null,
+        format('select emergency_name, emergency_phone from public.patient_health where patient_id = %L', p1), 'zero_rows', null),
+      ('P1 (the patient) can still read their own full health profile', 'authenticated', p1, null,
+        format('select emergency_name, emergency_phone, height_cm from public.patient_health where patient_id = %L', p1), 'rows', null),
+      ('a patient gets nothing from the doctor summary view', 'authenticated', p1, null,
+        format('select * from public.consult_patient_health where patient_id = %L', p1), 'zero_rows', null),
+      ('D2 (other doctor) cannot see the summary', 'authenticated', d2, null,
+        format('select * from public.consult_patient_health where patient_id = %L', p1), 'zero_rows', null),
       ('D1 sees the patient''s full name once accepted', 'authenticated', d1, null,
         'select * from public.consult_details where id = ' || c1 || ' and patient_name = ''Alya Rahman''', 'rows', null),
 
@@ -146,9 +194,9 @@ begin
       -- ===== health sharing switch and strangers =====
       ('D1 cannot read health when share_with_doctor is off (P4)', 'authenticated', d1,
         format('insert into public.consults (patient_id, doctor_id, mode, symptoms, duration, status, accepted_at) values (%L, %L, %L, %L, %L, %L, now())', p4, d1, 'chat', 'cough', 'today', 'accepted'),
-        format('select * from public.patient_health where patient_id = %L', p4), 'zero_rows', null),
+        format('select * from public.consult_patient_health where patient_id = %L', p4), 'zero_rows', null),
       ('D1 cannot read health of a patient with no consult (P5)', 'authenticated', d1, null,
-        format('select * from public.patient_health where patient_id = %L', p5), 'zero_rows', null),
+        format('select * from public.consult_patient_health where patient_id = %L', p5), 'zero_rows', null),
 
       -- ===== completing =====
       ('D1 completes the consult (allowed)', 'authenticated', d1, null,
@@ -160,9 +208,59 @@ begin
       ('P1 can still read the chat history', 'authenticated', p1, null,
         'select * from public.messages where consult_id = ' || c1, 'rows', null),
       ('D1 loses access to health after completion', 'authenticated', d1, null,
-        format('select * from public.patient_health where patient_id = %L', p1), 'zero_rows', null),
+        format('select * from public.consult_patient_health where patient_id = %L', p1), 'zero_rows', null),
       ('completed_at is stored', 'admin', null, null,
-        'select * from public.consults where id = ' || c1 || ' and completed_at is not null', 'rows', null),
+        'select * from public.consults where id = ' || c1 || ' and completed_at is not null and closed_reason = ''doctor_completed''', 'rows', null),
+
+      -- ===== patient can leave; idle consults auto-close =====
+      ('D2 cannot end someone else''s consult', 'authenticated', d2,
+        format($f$
+          insert into public.consults (patient_id, doctor_id, mode, symptoms, duration, status, accepted_at) values
+            (%1$L, %2$L, 'chat', 'cough', 'today', 'active',   now()),
+            (%3$L, %2$L, 'chat', 'cough', 'today', 'accepted', now()),
+            (%4$L, %2$L, 'chat', 'cough', 'today', 'active',   now() - interval '3 hours'),
+            (%5$L, %2$L, 'chat', 'cough', 'today', 'active',   now() - interval '3 hours'),
+            (%6$L, %2$L, 'chat', 'cough', 'today', 'accepted', now() - interval '3 hours');
+          insert into public.messages (consult_id, sender_id, body, created_at)
+            select id, patient_id, 'old message', now() - interval '2.5 hours' from public.consults where patient_id = %4$L;
+          insert into public.messages (consult_id, sender_id, body, created_at)
+            select id, patient_id, 'recent message', now() - interval '10 minutes' from public.consults where patient_id = %5$L
+        $f$, p6, d1, p7, p8, p9, p10),
+        format('select public.end_consult((select id from public.consults where patient_id = %L))', p6), 'error', 'not found'),
+      ('D1 (the doctor) cannot use the patient''s leave action', 'authenticated', d1, null,
+        format('select public.end_consult((select id from public.consults where patient_id = %L))', p6), 'error', 'not found'),
+      ('P6 leaves an active consult (allowed)', 'authenticated', p6, null,
+        format('select public.end_consult((select id from public.consults where patient_id = %L))', p6), 'ok', null),
+      ('P6''s consult is completed with reason patient_left', 'admin', null, null,
+        format('select * from public.consults where patient_id = %L and status = %L and closed_reason = %L and completed_at is not null', p6, 'completed', 'patient_left'), 'rows', null),
+      ('P6 cannot leave twice', 'authenticated', p6, null,
+        format('select public.end_consult((select id from public.consults where patient_id = %L))', p6), 'error', 'not in progress'),
+      ('P6 cannot message after leaving', 'authenticated', p6, null,
+        format('insert into public.messages (consult_id, body) values ((select id from public.consults where patient_id = %L), %L)', p6, 'hello?'), 'error', 'row-level security'),
+      ('P7 leaves an accepted consult (becomes cancelled)', 'authenticated', p7, null,
+        format('select public.end_consult((select id from public.consults where patient_id = %L))', p7), 'ok', null),
+      ('P7''s consult is cancelled with reason patient_left', 'admin', null, null,
+        format('select * from public.consults where patient_id = %L and status = %L and closed_reason = %L', p7, 'cancelled', 'patient_left'), 'rows', null),
+      ('P8 requests a new consult: the 3-hour-idle one is auto-closed first', 'authenticated', p8, null,
+        format('select public.request_consult(%L, %L, %L, %L)', d2, 'chat', 'headache', 'today'), 'ok', null),
+      ('P8''s idle consult was auto-closed (completed, reason auto_closed)', 'admin', null, null,
+        format('select * from public.consults where patient_id = %L and status = %L and closed_reason = %L', p8, 'completed', 'auto_closed'), 'rows', null),
+      ('a patient cannot call close_idle_consults', 'authenticated', p1, null,
+        'select public.close_idle_consults()', 'error', 'permission denied'),
+      ('anon cannot call close_idle_consults', 'anon', null, null,
+        'select public.close_idle_consults()', 'error', 'permission denied'),
+      ('the scheduled job runs close_idle_consults', 'admin', null, null,
+        'select public.close_idle_consults()', 'ok', null),
+      ('P10''s idle accepted consult (no messages) is cancelled, reason auto_closed', 'admin', null, null,
+        format('select * from public.consults where patient_id = %L and status = %L and closed_reason = %L', p10, 'cancelled', 'auto_closed'), 'rows', null),
+      ('P9 (message 10 minutes ago) stays active', 'admin', null, null,
+        format('select * from public.consults where patient_id = %L and status = %L', p9, 'active'), 'rows', null),
+
+      -- ===== pg_cron schedule =====
+      ('pg_cron job: expire_stale_consults every minute', 'admin', null, null,
+        'select * from cron.job where jobname = ''expire-stale-consults'' and schedule = ''* * * * *'' and command like ''%expire_stale_consults%''', 'rows', null),
+      ('pg_cron job: close_idle_consults every 5 minutes', 'admin', null, null,
+        'select * from cron.job where jobname = ''close-idle-consults'' and schedule = ''*/5 * * * *'' and command like ''%close_idle_consults%''', 'rows', null),
 
       -- ===== expiry (5 minutes) =====
       ('D1 cannot accept an expired request', 'authenticated', d1,
