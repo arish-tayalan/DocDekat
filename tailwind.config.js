@@ -1,5 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // The app is light-only for now. "class" also stops NativeWind's web build from crashing
+  // ("Cannot manually set color scheme, as dark mode is type 'media'").
+  darkMode: 'class',
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {

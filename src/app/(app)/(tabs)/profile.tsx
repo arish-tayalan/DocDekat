@@ -13,6 +13,7 @@ import {
   dobInputToIso,
   formatDobInput,
   isoToDobInput,
+  missingOptionalHealth,
   SEX_OPTIONS,
   useHealth,
   useSaveHealth,
@@ -105,20 +106,20 @@ export default function Profile() {
     let values: PatientHealth | null = null;
     if (isPatient) {
       try {
-        // Required details: a doctor needs these to treat safely.
-        if (!isValidPhone(phone)) throw new Error('Please enter your phone number, for example +60 12-345 6789.');
+        // Required: only what a doctor needs to start safely (age, sex, allergies).
         if (!dob.trim()) throw new Error('Please enter your date of birth.');
         if (!sex) throw new Error('Please choose your sex.');
-        if (!height.trim()) throw new Error('Please enter your height in cm.');
-        if (!weight.trim()) throw new Error('Please enter your weight in kg.');
         if (!noAllergies && !allergies.trim()) {
-          throw new Error('Please list your allergies, or switch on "No known allergies".');
+          throw new Error('Please list your allergies, or tick "No known allergies".');
         }
-        if (!emName.trim()) throw new Error('Please enter an emergency contact name.');
-        if (!isValidPhone(emPhone)) throw new Error('Please enter a valid emergency contact phone number.');
+        // Optional, but must look right when filled in.
+        if (phone.trim() && !isValidPhone(phone)) throw new Error('Please check your phone number, for example +60 12-345 6789.');
+        if (emPhone.trim() && !isValidPhone(emPhone)) throw new Error('Please check the emergency contact phone number.');
+        if (emPhone.trim() && !emName.trim()) throw new Error('Please add the emergency contact name too.');
 
         values = {
           date_of_birth: dobInputToIso(dob),
+          allergies_reviewed: true,
           sex,
           blood_type: blood,
           height_cm: parseNumber(height, 'Height (cm)', 30, 250),
@@ -175,13 +176,24 @@ export default function Profile() {
 
           <TextField label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
           <TextField
-            label={isPatient ? 'Phone *' : 'Phone'}
+            label="Phone"
             value={phone}
             onChangeText={setPhone}
             keyboardType="phone-pad"
             placeholder="+60 12-345 6789"
           />
-          {isPatient && <Text className="-mt-2 text-xs text-muted">* required</Text>}
+          {isPatient && (
+            <Text className="-mt-2 text-xs text-muted">* required to talk to a doctor. The rest is optional.</Text>
+          )}
+
+          {isPatient && !health.isLoading && missingOptionalHealth(health.data).length > 0 && (
+            <View className="gap-1 rounded-2xl border border-line bg-primary-light p-4">
+              <Text className="font-semibold text-primary">Help your doctor help you</Text>
+              <Text className="text-sm text-ink">
+                Optional, but it makes consults safer: add {missingOptionalHealth(health.data).join(', ')}.
+              </Text>
+            </View>
+          )}
 
           {isPatient && health.isLoading && <ActivityIndicator color="#0F766E" />}
 
@@ -204,10 +216,10 @@ export default function Profile() {
               <Chips label="Blood type" options={BLOOD_OPTIONS} value={blood} onChange={setBlood} />
               <View className="flex-row gap-3">
                 <View className="flex-1">
-                  <TextField label="Height (cm) *" value={height} onChangeText={setHeight} keyboardType="decimal-pad" placeholder="170" />
+                  <TextField label="Height (cm)" value={height} onChangeText={setHeight} keyboardType="decimal-pad" placeholder="170" />
                 </View>
                 <View className="flex-1">
-                  <TextField label="Weight (kg) *" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="65" />
+                  <TextField label="Weight (kg)" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="65" />
                 </View>
               </View>
 
@@ -233,7 +245,7 @@ export default function Profile() {
               />
 
               <Text className="mt-2 text-lg font-semibold text-ink">Emergency contact</Text>
-              <TextField label="Name *" value={emName} onChangeText={setEmName} />
+              <TextField label="Name" value={emName} onChangeText={setEmName} />
               <TextField
                 label="Relationship"
                 value={emRelation}
@@ -241,7 +253,7 @@ export default function Profile() {
                 placeholder="Spouse, parent, friend"
               />
               <TextField
-                label="Phone *"
+                label="Phone"
                 value={emPhone}
                 onChangeText={setEmPhone}
                 keyboardType="phone-pad"

@@ -17,6 +17,8 @@ export type PatientHealth = {
   height_cm: number | null;
   weight_kg: number | null;
   allergies: string[];
+  // true once the patient has answered the allergies question (an empty list then means "none")
+  allergies_reviewed: boolean;
   conditions: string;
   emergency_name: string | null;
   emergency_relation: string | null;
@@ -25,7 +27,22 @@ export type PatientHealth = {
 };
 
 const COLUMNS =
-  'date_of_birth, sex, blood_type, height_cm, weight_kg, allergies, conditions, emergency_name, emergency_relation, emergency_phone, share_with_doctor';
+  'date_of_birth, sex, blood_type, height_cm, weight_kg, allergies, allergies_reviewed, conditions, emergency_name, emergency_relation, emergency_phone, share_with_doctor';
+
+// The only things a doctor must know to start: age, sex and allergies (or "none").
+// The same rule is enforced again in the database (request_consult).
+export function isHealthReady(h: PatientHealth | null | undefined): boolean {
+  return !!h && !!h.date_of_birth && !!h.sex && h.allergies_reviewed;
+}
+
+// Optional details we nudge the patient to add.
+export function missingOptionalHealth(h: PatientHealth | null | undefined): string[] {
+  const missing: string[] = [];
+  if (!h?.height_cm || !h?.weight_kg) missing.push('height and weight');
+  if (!h?.emergency_name || !h?.emergency_phone) missing.push('an emergency contact');
+  if (!h?.conditions) missing.push('conditions and current medicines');
+  return missing;
+}
 
 // Read my health profile. Returns null if I have not saved one yet.
 export function useHealth(patientId?: string) {

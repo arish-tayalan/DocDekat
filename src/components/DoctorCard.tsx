@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import type { NearbyDoctor } from '@/lib/nearby';
 
@@ -18,8 +18,16 @@ export function TierBadge({ tier }: { tier: NearbyDoctor['tier'] }) {
   );
 }
 
-// One doctor in the nearby list. "Start consult" arrives in step 6.
-export function DoctorCard({ doctor, onStart }: { doctor: NearbyDoctor; onStart?: () => void }) {
+// One doctor in the nearby list, with a "Start consult" button when the symptoms are known.
+export function DoctorCard({
+  doctor,
+  onStart,
+  starting,
+}: {
+  doctor: NearbyDoctor;
+  onStart?: () => void;
+  starting?: boolean;
+}) {
   const reply =
     doctor.avg_reply_minutes != null ? `~${Math.round(doctor.avg_reply_minutes)} min reply` : 'Reply time n/a';
   return (
@@ -54,9 +62,15 @@ export function DoctorCard({ doctor, onStart }: { doctor: NearbyDoctor; onStart?
       {doctor.is_sample && <Text className="text-xs text-muted">Sample doctor (not a real person)</Text>}
 
       {onStart && (
-        <Text onPress={onStart} className="mt-1 py-2 font-semibold text-primary">
-          Start consult
-        </Text>
+        <Pressable
+          onPress={onStart}
+          disabled={starting}
+          className={`mt-1 min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 active:bg-primary-pressed ${
+            starting ? 'opacity-60' : ''
+          }`}
+        >
+          {starting ? <ActivityIndicator color="#fff" /> : <Text className="font-semibold text-white">Start consult</Text>}
+        </Pressable>
       )}
     </View>
   );

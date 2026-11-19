@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { Chips } from '@/components/Chips';
 import { DoctorCard } from '@/components/DoctorCard';
 import { TextField } from '@/components/TextField';
+import { consultHref, useRequestConsult, type ConsultDuration, type ConsultMode } from '@/lib/consults';
 import { locateFromText, locateWithGps, useNearbyDoctors, type NearbyDoctor, type Origin } from '@/lib/nearby';
 
 type Sort = 'nearest' | 'fastest' | 'tier';
@@ -30,6 +31,33 @@ function sortDoctors(list: NearbyDoctor[], sort: Sort) {
 
 export default function Doctors() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ symptoms?: string; duration?: string; mode?: string }>();
+  const request = useRequestConsult();
+  const [requestingId, setRequestingId] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
+
+  // The symptoms screen passes these along; without them we cannot start a consult.
+  const canStart = !!params.symptoms && !!params.duration && !!params.mode;
+
+  function startConsult(doctor: NearbyDoctor) {
+    if (!canStart) return;
+    setRequestError(null);
+    setRequestingId(doctor.id);
+    request.mutate(
+      {
+        doctorId: doctor.id,
+        mode: params.mode as ConsultMode,
+        symptoms: params.symptoms!,
+        duration: params.duration as ConsultDuration,
+      },
+      {
+        onSuccess: (consultId) => router.replace(consultHref(consultId)),
+        onError: (e) => setRequestError(e.message),
+        onSettled: () => setRequestingId(null),
+      },
+    );
+  }
+
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [locating, setLocating] = useState(true);
   const [needTyped, setNeedTyped] = useState(false);
@@ -115,6 +143,13 @@ export default function Doctors() {
       )}
 
       {message && <Text className="text-red-700">{message}</Text>}
+      {requestError && <Text className="text-red-700">{requestError}</Text>}
+      {!canStart && (
+        <View className="gap-2 rounded-2xl border border-line bg-card p-4">
+          <Text className="text-sm text-muted">Tell us your symptoms first so a doctor knows how to help.</Text>
+          <Button title="Describe my symptoms" variant="secondary" onPress={() => router.replace('/symptoms')} />
+        </View>
+      )}
       {locating && !needTyped && <ActivityIndicator color="#0F766E" />}
 
       {origin && search.isLoading && <ActivityIndicator color="#0F766E" />}
@@ -145,7 +180,13 @@ export default function Doctors() {
         ListHeaderComponent={header}
         contentContainerClassName="gap-3 px-6 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
-        renderItem={({ item }) => <DoctorCard doctor={item} />}
+        renderItem={({ item }) => (
+          <DoctorCard
+            doctor={item}
+            onStart={canStart ? () => startConsult(item) : undefined}
+            starting={requestingId === item.id}
+          />
+        )}
         ListFooterComponent={
           <View className="mt-3 gap-3">
             <View className="rounded-2xl border border-line bg-card p-4">
