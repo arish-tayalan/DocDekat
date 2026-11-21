@@ -44,6 +44,7 @@ export type RecordRow = {
   doctor_name: string | null;
   doctor_mmc: string | null;
   doctor_clinic: string | null;
+  doctor_address: string | null;
   file_path: string | null;
   version: number;
   supersedes_id: string | null;

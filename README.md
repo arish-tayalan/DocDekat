@@ -85,8 +85,8 @@ npx supabase db query --remote --file supabase/seeds/sample_doctors.sql
 npx supabase db query --remote --file supabase/seeds/remove_sample_doctors.sql   # remove them again
 
 # upload the PDF fonts, then deploy the PDF function
-npx supabase storage cp --remote supabase/fonts/NotoSansSC-Subset.ttf ss:///fonts/NotoSansSC-Subset.ttf
-npx supabase storage cp --remote supabase/fonts/NotoSansTamil-Regular.ttf ss:///fonts/NotoSansTamil-Regular.ttf
+npx supabase storage cp --experimental --remote supabase/fonts/NotoSansSC-Subset.ttf ss:///fonts/NotoSansSC-Subset.ttf
+npx supabase storage cp --experimental --remote supabase/fonts/NotoSansTamil-Regular.ttf ss:///fonts/NotoSansTamil-Regular.ttf
 npx supabase functions deploy render-record --use-api --remote=<your-project-ref>
 ```
 

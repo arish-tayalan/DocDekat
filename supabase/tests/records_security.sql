@@ -56,9 +56,9 @@ begin
     (d2, 'rt.d2@docdekat.invalid', 'doctor',  'Dr. Two')
   ) as x(id, email, role, name);
 
-  insert into public.doctors (id, mmc_number, verified, is_online, clinic_name, specialty) values
-    (d1, 'RT-1', true, true, 'Clinic One', 'General Practice'),
-    (d2, 'RT-2', true, true, 'Clinic Two', 'Family Medicine');
+  insert into public.doctors (id, mmc_number, verified, is_online, clinic_name, clinic_address, specialty) values
+    (d1, 'RT-1', true, true, 'Clinic One', 'Jalan Test 1, 81100 Johor Bahru', 'General Practice'),
+    (d2, 'RT-2', true, true, 'Clinic Two', 'Jalan Test 2, 81100 Johor Bahru', 'Family Medicine');
 
   insert into public.consults (id, patient_id, doctor_id, mode, symptoms, duration, status, accepted_at, completed_at) values
     (c1, p1, d1, 'chat', 'cough', 'today', 'active',    now(), null),
@@ -159,6 +159,10 @@ begin
         'select * from public.records where type in (''mc'', ''prescription'') and watermark is distinct from ''SAMPLE – NOT VALID''', 'zero_rows', null),
       ('MC stores dates, snapshot of doctor and patient', 'admin', null, null,
         'select * from public.records where id = ' || mc1 || ' and (details->>''days'')::int = 3 and details->>''to_date'' = ((details->>''from_date'')::date + 2)::text and patient_name = ''Alya Rahman'' and doctor_name = ''Dr. One'' and doctor_mmc = ''RT-1'' and doctor_clinic = ''Clinic One''', 'rows', null),
+      ('the clinic address is snapshotted on the record', 'admin', null, null,
+        'select * from public.records where id = ' || mc1 || ' and doctor_address = ''Jalan Test 1, 81100 Johor Bahru''', 'rows', null),
+      ('the status view exposes the address snapshot', 'authenticated', p1, null,
+        'select * from public.records_with_status where id = ' || mc1 || ' and doctor_address is not null', 'rows', null),
       ('unknown fields in the details are dropped', 'admin', null, null,
         'select * from public.records where consult_id = ' || q1 || ' and details ? ''evil''', 'zero_rows', null),
       ('the database refuses an unwatermarked MC', 'admin', null, null,
@@ -244,7 +248,18 @@ begin
       ('P1 cannot delete a file', 'authenticated', p1, null,
         'delete from storage.objects where bucket_id = ''records''', 'error_or_zero', null),
       ('P1 cannot rename or overwrite a file', 'authenticated', p1, null,
-        'update storage.objects set name = name || ''x'' where bucket_id = ''records''', 'error_or_zero', null)
+        'update storage.objects set name = name || ''x'' where bucket_id = ''records''', 'error_or_zero', null),
+
+      -- ===== private "fonts" bucket (used only by the Edge Function) =====
+      ('the fonts bucket is private', 'admin', null, null,
+        'select * from storage.buckets where id = ''fonts'' and public = false', 'rows', null),
+      ('no storage policy mentions the fonts bucket (app users get nothing)', 'admin', null, null,
+        'select * from pg_policies where schemaname = ''storage'' and tablename = ''objects'' and (coalesce(qual, '''') ilike ''%fonts%'' or coalesce(with_check, '''') ilike ''%fonts%'')', 'zero_rows', null),
+      ('P1 cannot list or read the fonts', 'authenticated', p1,
+        'insert into storage.objects (bucket_id, name) values (''fonts'', ''zz-test-only-font.ttf'')',
+        'select * from storage.objects where bucket_id = ''fonts''', 'zero_rows', null),   -- also hides the REAL fonts
+      ('D1 cannot upload a font', 'authenticated', d1, null,
+        'insert into storage.objects (bucket_id, name) values (''fonts'', ''evil.ttf'')', 'error', null)
     ) as v(label, role, who, pre, stmt, expect, needle)
   loop
     -- back to the admin role; run any setup SQL; refresh the ids used by later tests
