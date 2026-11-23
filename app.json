@@ -38,6 +38,13 @@
         {
           "locationWhenInUsePermission": "DocDekat uses your location to find doctors near you, or to set your clinic location."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DocDekat lets you choose a photo of a lab result to keep in your records.",
+          "cameraPermission": "DocDekat lets you take a photo of a lab result to keep in your records."
+        }
       ]
     ],
     "experiments": {

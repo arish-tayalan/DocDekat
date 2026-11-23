@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DoctorFollowups } from '@/components/DoctorFollowups';
 import { DoctorRequests } from '@/components/DoctorRequests';
 import { DoctorStatusBanner } from '@/components/DoctorStatusBanner';
 import { useAuth } from '@/lib/auth';
@@ -32,6 +33,7 @@ export default function Home() {
 
         {isDoctor && !doctor.isLoading && <DoctorStatusBanner doctor={doctor.data} />}
         {isDoctor && userId && <DoctorRequests userId={userId} verified={!!doctor.data?.verified} />}
+        {isDoctor && userId && !!doctor.data?.verified && <DoctorFollowups userId={userId} />}
 
         {isPatient && openConsult && (
           <Pressable

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import {
   DURATION_OPTIONS,
   MODE_OPTIONS,
   useMyOpenConsult,
+  useRequestConsult,
   type ConsultDuration,
   type ConsultMode,
 } from '@/lib/consults';
@@ -20,6 +21,8 @@ import { isHealthReady, useHealth } from '@/lib/health';
 
 export default function Symptoms() {
   const router = useRouter();
+  const { doctorId, doctorName } = useLocalSearchParams<{ doctorId?: string; doctorName?: string }>();
+  const request = useRequestConsult();
   const { session } = useAuth();
   const userId = session?.user.id;
 
@@ -34,12 +37,40 @@ export default function Symptoms() {
   const ready = isHealthReady(health.data);
   const loading = health.isLoading || open.isLoading;
 
-  function onFind() {
+  function check(): boolean {
     setError(null);
-    if (symptoms.trim().length < 3) return setError('Please describe how you are feeling.');
-    if (!duration) return setError('Please choose how long you have felt unwell.');
-    if (!mode) return setError('Please choose how you want to consult.');
-    router.push({ pathname: '/doctors', params: { symptoms: symptoms.trim(), duration, mode } });
+    const problem =
+      symptoms.trim().length < 3
+        ? 'Please describe how you are feeling.'
+        : !duration
+          ? 'Please choose how long you have felt unwell.'
+          : !mode
+            ? 'Please choose how you want to consult.'
+            : null;
+    setError(problem);
+    return problem === null;
+  }
+
+  function onFind() {
+    if (!check()) return;
+    router.push({ pathname: '/doctors', params: { symptoms: symptoms.trim(), duration: duration!, mode: mode! } });
+  }
+
+  // Book again: ask the same doctor straight away (the database refuses if they are offline).
+  function onBookAgain() {
+    if (!check() || !doctorId) return;
+    request.mutate(
+      { doctorId, mode: mode!, symptoms: symptoms.trim(), duration: duration! },
+      {
+        onSuccess: (consultId) => router.replace(consultHref(consultId)),
+        onError: (e) =>
+          setError(
+            e.message.includes('not available')
+              ? `${doctorName || 'That doctor'} is not available right now. You can find other doctors near you.`
+              : e.message,
+          ),
+      },
+    );
   }
 
   return (
@@ -97,7 +128,15 @@ export default function Symptoms() {
               <Chips label="How do you want to consult? *" options={MODE_OPTIONS} value={mode} onChange={setMode} />
 
               {error && <Text className="text-red-700">{error}</Text>}
-              <Button title="Find doctors near me" onPress={onFind} />
+              {/* "Book again": a previous doctor was chosen, so offer to send the request straight to them. */}
+              {doctorId ? (
+                <Button
+                  title={`Send request to ${doctorName || 'this doctor'}`}
+                  loading={request.isPending}
+                  onPress={onBookAgain}
+                />
+              ) : null}
+              <Button title="Find doctors near me" variant={doctorId ? 'secondary' : 'primary'} onPress={onFind} />
             </>
           )}
 

@@ -19,7 +19,7 @@ not for how many they see.
 | Nearby doctors (PostGIS search, radius 10 → 20 → 50 km, sort by nearest / fastest / top tier) | Done |
 | Consult requests, accept / pass, 5-minute expiry, real-time chat, leave / auto-close | Done |
 | Doctor's plan: summary, MC, prescription as versioned, immutable records with watermarked PDFs | Done |
-| Visits and follow-ups, directions (Google Maps / Waze), lab uploads | Next (step 8) |
+| Visits and follow-ups (doctor suggests, patient confirms), directions (Google Maps / Waze), patient lab uploads | Done (video join is "coming soon") |
 | Feedback, tier calculation, doctor dashboard stats | Planned (step 9) |
 | Push notifications, shareable Android build | Planned (step 10) |
 | Video calls, payments in RM, admin panel, BM language | Later |
@@ -45,6 +45,7 @@ The important rules live in the database, not only in the app:
   emergency contact.
 - Records are immutable once issued; a correction is a new version. Files live in a **private** Storage
   bucket and are opened through short-lived signed URLs.
+- Lab uploads are patient-owned and deletable; a doctor sees them only during an active consult with sharing on.
 - Each area has a rolled-back SQL test in `supabase/tests/` that tries to break these rules.
 
 ## Getting started
@@ -97,6 +98,8 @@ Security tests (each runs inside a transaction that **always rolls back**, so no
 npx supabase db query --remote --file supabase/tests/doctor_protection.sql
 npx supabase db query --remote --file supabase/tests/consult_security.sql
 npx supabase db query --remote --file supabase/tests/records_security.sql
+npx supabase db query --remote --file supabase/tests/visits_security.sql
+npx supabase db query --remote --file supabase/tests/labs_security.sql
 ```
 
 `scripts/check-render-record.mjs` checks the PDF function from outside (401 / 403 / idempotency); the

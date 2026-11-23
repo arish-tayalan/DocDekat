@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Chips } from '@/components/Chips';
+import { LabsSection } from '@/components/LabsSection';
 import { RecordCard } from '@/components/RecordCard';
 import { useAuth } from '@/lib/auth';
 import { useMyRecords, type RecordType } from '@/lib/records';
@@ -58,8 +59,8 @@ export default function Records() {
           </View>
         }
         ListFooterComponent={
-          <View className="mt-3 rounded-2xl border border-line bg-card p-4">
-            <Text className="text-sm text-muted">Lab uploads: coming later.</Text>
+          <View className="mt-6">
+            <LabsSection patientId={session?.user.id} />
           </View>
         }
       />
