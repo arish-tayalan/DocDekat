@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { Linking } from 'react-native';
 
+import { openFileFrom } from '@/lib/openFile';
 import { supabase } from '@/lib/supabase';
 
 // Same limits as the database and the private "labs" bucket (they are enforced there too).
@@ -58,9 +58,11 @@ export function useConsultLabs(consultId?: string, enabled = true) {
 
 // Short-lived link (60 seconds). The database decides who may get one.
 export async function openLabFile(path: string): Promise<void> {
-  const { data, error } = await supabase.storage.from('labs').createSignedUrl(path, 60);
-  if (error || !data?.signedUrl) throw new Error('Could not open the file. Please try again.');
-  await Linking.openURL(data.signedUrl);
+  await openFileFrom(async () => {
+    const { data, error } = await supabase.storage.from('labs').createSignedUrl(path, 60);
+    if (error || !data?.signedUrl) throw new Error('Could not open the file. Please try again.');
+    return data.signedUrl;
+  });
 }
 
 // ---- Choosing a file -----------------------------------------------------------------------

@@ -24,7 +24,8 @@ not for how many they see.
 | Past consults for patients and doctors (read-only), with "remove from my list" (hides for you only, nothing is deleted) | Done |
 | Shareable Android build (EAS APK) | Done (10a) |
 | Push notifications (new request, accept, message, document, follow-up; on/off in Profile) | Built and tested by SQL and unit tests (60 + 5 checks); **not yet confirmed on a real device** (needs Firebase set-up and a new APK) |
-| Web version for iPhone (Cloudflare Pages) | Planned (10d) |
+| Web version for iPhone (Cloudflare Pages, Add to Home Screen) | Built; needs your Cloudflare deploy (10d) |
+| Updates to installed apps without a new APK (EAS Update) | Set up; needs one new APK build first |
 | Video calls, payments in RM, admin panel, BM language | Later |
 
 ## Tech stack
@@ -155,6 +156,67 @@ account. The build takes roughly 10 to 30 minutes and ends with a download link 
 The build is only for people you send it to; it is not on the Play Store. The app id is `com.docdekat.app` for both
 Android and iOS (iPhone builds need a paid Apple Developer account; until then iPhone users can use the web version
 or Expo Go).
+
+## Updating installed apps (EAS Update)
+
+After one new APK build (the build that adds `expo-updates`), app changes in **JavaScript, screens, styling, text,
+images and logic** can reach installed apps without a new APK. Publish to the same **channel** the APK was built with:
+
+```bash
+npx eas-cli update --channel preview --message "what changed" --environment preview
+```
+
+Installed apps check for an update when they open, download it in the background, and use it the **next time the
+app is opened** (open, close, open again). Database changes (migrations) are separate and apply to everyone at once
+with `npx supabase db push --remote`; push the migration **before** publishing an update that needs it.
+
+**Still needs a new APK build** (and a bump of `"version"` in `app.json`, which is the runtime version: an update only
+reaches builds with the same version, so old APKs are never sent code they cannot run):
+- adding or upgrading a native library (any `npx expo install <package>` that has native code, an Expo SDK upgrade)
+- changing `app.json` native settings: permissions, plugins, package id, icon, splash, notification channels/icons,
+  `google-services.json`
+- a new Android keystore or Firebase credential
+
+Rule of thumb: if it is only files under `src/`, an update is enough. If you touched `app.json` plugins/permissions or
+installed a native package, build a new APK.
+
+## Web version (for iPhones): Cloudflare Pages
+
+The same app runs in a browser, so iPhone users can try it in Safari and use **Share > Add to Home Screen**.
+
+```bash
+npm run build:web        # expo export --platform web, then adds the home-screen tags; output goes to dist/
+```
+
+`public/` holds the home-screen icons, `manifest.json`, `_redirects` (so every address opens the app) and `_headers`
+(basic security headers). `dist/` is git-ignored. The two `EXPO_PUBLIC_` values are read from `.env` when you build.
+
+Deploy (once): create a free Cloudflare account, then
+
+```bash
+npx wrangler login
+npx wrangler pages deploy dist --project-name docdekat
+```
+
+(the first time it asks to create the project: answer yes, production branch `main`). Each later change is
+`npm run build:web` then the same deploy command. If sign-up asks you to confirm an email, add the Pages address under
+Supabase > Authentication > URL Configuration (Site URL and Redirect URLs).
+
+**What works differently on the web**
+
+| Feature | On the web |
+|---|---|
+| Push notifications | Not available (the Profile switch is disabled and says why). Use the Android app. |
+| Take a photo (lab results) | Hidden. "Choose a photo" and "Upload a PDF" open the file chooser instead. |
+| Location | The browser asks permission (needs HTTPS, which Pages provides); "type your area" works too. |
+| Place names / postcodes | Looked up with OpenStreetMap Nominatim (a free third-party service) because browsers have no geocoder. Only the typed area or the coordinates being named are sent. |
+| Opening MC / prescription PDFs and labs | Opens in a new tab. |
+| Directions | Opens Google Maps or Waze in the browser. |
+| Video calls | Not built yet on any platform. |
+
+**Showing the app to iPhone users live with Expo Go** (no web, no build): on your computer run
+`npx expo start --tunnel`, then on the iPhone install **Expo Go** from the App Store and scan the QR code with the
+**Camera app**. Your computer must stay on and online during the demo. Push notifications do not work in Expo Go.
 
 ## Push notifications
 

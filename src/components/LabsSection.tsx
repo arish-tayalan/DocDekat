@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
@@ -150,9 +150,11 @@ export function LabsSection({ patientId }: { patientId?: string }) {
             <View className="flex-1">
               <Button title="Choose a photo" variant="secondary" onPress={() => pick('library')} />
             </View>
-            <View className="flex-1">
-              <Button title="Take a photo" variant="secondary" onPress={() => pick('camera')} />
-            </View>
+            {Platform.OS !== 'web' && (
+              <View className="flex-1">
+                <Button title="Take a photo" variant="secondary" onPress={() => pick('camera')} />
+              </View>
+            )}
           </View>
           {full && <Text className="text-xs text-bronze-fg">You have reached {LAB_MAX_FILES} files. Delete one to add another.</Text>}
         </View>

@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { Linking } from 'react-native';
 
 import { channelName, type Consult } from '@/lib/consults';
+import { openFileFrom } from '@/lib/openFile';
 import { supabase } from '@/lib/supabase';
 
 export type RecordType = 'mc' | 'prescription' | 'note' | 'lab';
@@ -193,9 +193,11 @@ export function useRetryRecordFile() {
 
 // Short-lived link (60 seconds) to the private PDF. The database decides who may get one.
 export async function openRecordFile(path: string): Promise<void> {
-  const { data, error } = await supabase.storage.from('records').createSignedUrl(path, 60);
-  if (error || !data?.signedUrl) throw new Error('Could not open the file. Please try again.');
-  await Linking.openURL(data.signedUrl);
+  await openFileFrom(async () => {
+    const { data, error } = await supabase.storage.from('records').createSignedUrl(path, 60);
+    if (error || !data?.signedUrl) throw new Error('Could not open the file. Please try again.');
+    return data.signedUrl;
+  });
 }
 
 // ---- Dates (DD/MM/YYYY on screen, YYYY-MM-DD in the database) -------------------------------

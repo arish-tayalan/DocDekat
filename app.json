@@ -82,6 +82,14 @@
         "projectId": "540cdce5-b9bb-4eee-bc6c-3ded32286561"
       }
     },
-    "owner": "black_vortex"
+    "owner": "black_vortex",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/540cdce5-b9bb-4eee-bc6c-3ded32286561",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

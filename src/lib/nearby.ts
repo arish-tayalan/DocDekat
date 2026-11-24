@@ -113,7 +113,7 @@ export async function locateWithGps(): Promise<LocationOutcome> {
     }
     // A recent saved position is instant; otherwise ask for a fresh one (max 10 s).
     const pos =
-      (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60 * 1000 })) ??
+      (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60 * 1000 }).catch(() => null)) ??
       (await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 10000));
     const { latitude: lat, longitude: lng } = pos.coords;
     const area = await withTimeout(reverseArea(lat, lng), 5000).catch(() => 'Your current location');

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { PasswordField } from '@/components/PasswordField';
 import { TextField } from '@/components/TextField';
 import { supabase } from '@/lib/supabase';
 
@@ -38,13 +39,14 @@ export default function Login() {
           keyboardType="email-address"
           placeholder="you@example.com"
         />
-        <TextField
+        <PasswordField
           label="Password"
+          kind="current"
           value={password}
           onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
           placeholder="Your password"
+          returnKeyType="go"
+          onSubmitEditing={onLogin}
         />
 
         {error && <Text className="text-red-700">{error}</Text>}

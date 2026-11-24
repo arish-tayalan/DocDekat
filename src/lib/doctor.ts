@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
+import { Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 
@@ -105,8 +106,51 @@ function describePlace(p: Location.LocationGeocodedAddress | undefined): string 
   return [...new Set(parts)].join(', ') || p.name || 'Unknown area';
 }
 
+// ---- Web: place lookup ------------------------------------------------------
+// The phone's geocoder (Location.geocodeAsync / reverseGeocodeAsync) does not exist in a browser, so the WEB
+// version asks OpenStreetMap's free Nominatim service instead. Only what the person typed (an area or
+// postcode), or the coordinates being named, is sent there; nothing else, and never anything about a patient's
+// health or consult. The phone app keeps using the phone's own geocoder.
+type NominatimHit = {
+  lat: string;
+  lon: string;
+  address?: Record<string, string>;
+};
+
+function areaFromNominatim(a: Record<string, string> | undefined): string {
+  if (!a) return 'Unknown area';
+  const parts = [
+    a.suburb ?? a.neighbourhood ?? a.quarter ?? a.village,
+    a.city ?? a.town ?? a.municipality ?? a.county,
+    [a.state, a.postcode].filter(Boolean).join(' '),
+  ].filter((x): x is string => !!x && x.trim().length > 0);
+  return [...new Set(parts)].join(', ') || 'Unknown area';
+}
+
+async function nominatim(path: string): Promise<unknown> {
+  const res = await fetch(`https://nominatim.openstreetmap.org/${path}`, { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error('place lookup failed');
+  return res.json();
+}
+
+async function webReverseArea(lat: number, lng: number): Promise<string> {
+  const hit = (await nominatim(
+    `reverse?format=jsonv2&addressdetails=1&zoom=14&accept-language=en&lat=${lat}&lon=${lng}`,
+  )) as NominatimHit;
+  return areaFromNominatim(hit.address);
+}
+
+async function webGeocode(query: string): Promise<{ latitude: number; longitude: number } | null> {
+  const hits = (await nominatim(
+    `search?format=jsonv2&limit=1&countrycodes=my&accept-language=en&q=${encodeURIComponent(query)}`,
+  )) as NominatimHit[];
+  const h = hits[0];
+  return h ? { latitude: Number(h.lat), longitude: Number(h.lon) } : null;
+}
+
 export async function reverseArea(lat: number, lng: number): Promise<string> {
   try {
+    if (Platform.OS === 'web') return await webReverseArea(lat, lng);
     const [p] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
     return describePlace(p);
   } catch {
@@ -121,7 +165,7 @@ function inMalaysia(lat: number, lng: number) {
 // Address text -> coordinates + area name, so the doctor can confirm it is the right place.
 export async function findFromAddress(address: string): Promise<FoundPlace> {
   const query = /malaysia/i.test(address) ? address : `${address}, Malaysia`;
-  const results = await Location.geocodeAsync(query);
+  const results = Platform.OS === 'web' ? [await webGeocode(query)].filter((r) => r !== null) : await Location.geocodeAsync(query);
   const first = results[0];
   if (!first) {
     throw new Error("We couldn't find that address. Try adding the area and postcode, e.g. Taman Molek, 81100 Johor Bahru.");
