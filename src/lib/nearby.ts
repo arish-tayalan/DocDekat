@@ -19,6 +19,8 @@ export type NearbyDoctor = {
   is_online: boolean;
   is_sample: boolean;
   distance_km: number | null;
+  rating_count: number;
+  tier_provisional: boolean;
 };
 
 export type Coords = { lat: number; lng: number };
@@ -55,7 +57,7 @@ async function searchNearby(coords: Coords): Promise<SearchResult> {
   // Nobody within 50 km: offer online doctors anywhere (public view, verified only).
   const { data, error } = await supabase
     .from('doctor_directory')
-    .select('id, full_name, specialty, clinic_name, clinic_address, clinic_lat, clinic_lng, tier, rating, avg_reply_minutes, is_online, is_sample')
+    .select('id, full_name, specialty, clinic_name, clinic_address, clinic_lat, clinic_lng, tier, rating, avg_reply_minutes, is_online, is_sample, rating_count, tier_provisional')
     .eq('is_online', true)
     .limit(30);
   if (error) throw new Error(error.message);

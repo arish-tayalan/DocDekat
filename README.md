@@ -20,7 +20,8 @@ not for how many they see.
 | Consult requests, accept / pass, 5-minute expiry, real-time chat, leave / auto-close | Done |
 | Doctor's plan: summary, MC, prescription as versioned, immutable records with watermarked PDFs | Done |
 | Visits and follow-ups (doctor suggests, patient confirms), directions (Google Maps / Waze), patient lab uploads | Done (video join is "coming soon") |
-| Feedback, tier calculation, doctor dashboard stats | Planned (step 9) |
+| Patient feedback, doctor tiers (Bronze / Silver / Gold, or "New"), doctor dashboard | Done |
+| Past consults for patients and doctors (read-only), with "remove from my list" (hides for you only, nothing is deleted) | Done |
 | Push notifications, shareable Android build | Planned (step 10) |
 | Video calls, payments in RM, admin panel, BM language | Later |
 
@@ -100,6 +101,9 @@ npx supabase db query --remote --file supabase/tests/consult_security.sql
 npx supabase db query --remote --file supabase/tests/records_security.sql
 npx supabase db query --remote --file supabase/tests/visits_security.sql
 npx supabase db query --remote --file supabase/tests/labs_security.sql
+npx supabase db query --remote --file supabase/tests/feedback_security.sql
+npx supabase db query --remote --file supabase/tests/tier_logic.sql
+npx supabase db query --remote --file supabase/tests/history_security.sql
 ```
 
 `scripts/check-render-record.mjs` checks the PDF function from outside (401 / 403 / idempotency); the
@@ -121,6 +125,80 @@ supabase/
 
 Design: background `#F4F7F6`, cards white, primary teal `#0F766E`, Space Grotesk for headings and Inter for
 body text. Malaysia defaults: RM, kg, cm, +60 phone numbers, emergency number 999.
+
+## Doctor tiers (quality, not volume)
+
+A doctor's tier is **Bronze, Silver or Gold**, or **"New"** until they have enough history. It is
+calculated in the database (`recalculate_doctor_tier`) from three signals only:
+
+| Signal | Weight | How it is measured |
+|---|---|---|
+| Patient feedback | 40% | Average of the last 30 ratings, **smoothed** toward a neutral 4.0 (as if 5 neutral ratings were already there), so one rating cannot swing a tier |
+| Reply time | 35% | Median minutes to accept, last 30 requests. A request nobody answered counts as the 5-minute maximum. A "Pass" counts as neither good nor bad |
+| Follow-up completion | 25% | Completed / (completed + dropped by the doctor or the system). Cancelled by the patient is not held against the doctor. Needs 3 finished follow-ups, otherwise neutral |
+
+**The number of patients never raises a score.** It is only a gate: no tier before **10 real consults and
+5 ratings** (shown as "New"; new doctors sort between Silver and Bronze so an early rating cannot push
+them to the bottom). Only the most recent 30 samples count. A very small smoothing effect means a doctor
+with a few more ratings is trusted slightly more; the tests show this stays under 5 points.
+
+Guardrails: tiers move **one step at a time**, at most **once per 24 hours**, and a doctor only drops a
+tier after falling **5 points below** the line. Silver starts at a score of 60 and Gold at 80.
+
+Patients see the real average and the count (for example "4.6 · 12 ratings"), but an average is only
+shown from 3 ratings. A doctor sees patients' comments only once there are **at least 3 visible ones**,
+with no names and only loose dates ("this month", "last month", "earlier"). An admin can **hide** an
+abusive comment (it is never deleted, and the rating still counts).
+
+All the numbers live in one row of the `tier_config` table (change them with SQL; nothing in the app
+can read or edit it). Every change of tier is written to `tier_history` with the numbers behind it.
+Sample doctors are never recalculated.
+
+### Admin: hide or restore a comment
+Find the comment, then hide it (run in a terminal; nothing is deleted):
+
+```bash
+npx supabase db query --remote --read-only "select id, rating, left(comment, 60) as comment, hidden, created_at::date from public.feedback where comment is not null order by created_at desc limit 20;"
+npx supabase db query --remote "select public.hide_feedback_comment('<feedback-id>', 'reason');"
+npx supabase db query --remote "select public.unhide_feedback_comment('<feedback-id>');"
+```
+
+### Trying the tiers on a phone
+With the real minimums, a test doctor needs 10 consults and 5 ratings. To see tiers move sooner,
+lower the minimums, then restore them:
+
+```bash
+npx supabase db query --remote "update public.tier_config set min_consults = 1, min_ratings = 1, cooldown_hours = 0; select public.recalculate_all_tiers();"
+npx supabase db query --remote "update public.tier_config set min_consults = 10, min_ratings = 5, cooldown_hours = 24; select public.recalculate_all_tiers();"
+```
+
+## Known limits
+
+- **Fake reviews.** A rating needs a completed consult with a doctor who actually replied, one rating per
+  consult, and the patient cannot be the doctor. But accounts are free: someone could create fake patient
+  accounts, "consult" a friendly doctor and rate them. Real protection needs verified patient identity
+  (for example a verified Malaysian phone number or IC check), a limit on ratings per patient per doctor,
+  and abuse detection. None of that exists in this prototype, and it is one reason the tier uses three
+  signals, needs 5 ratings, and smooths ratings.
+- **Dev-only web warning.** In development, refreshing the browser while on the doctor's Clinic or Profile tab
+  logs `ROUTE_NAMES_CHANGED` in the console (the browser rebuilds the tab list from the URL in a different
+  order). It is a development warning only: nothing breaks, and so far it has only been seen in the browser, not
+  on the phone. Known, accepted, not being worked on.
+- Sample doctors have a seeded rating and rating count but no real feedback behind them.
+
+## Consult history and "remove from my list"
+
+Patients and doctors each have a **Past consults** list (patients: Home or Visits; doctors and patients: Profile),
+newest first. Opening one is read-only: the chat is closed, and the plan, records, follow-up and (for a patient)
+the rating card are shown as they were. A doctor can search by the patient's first name. Doctors never see the
+patient's health summary once a consult has ended (it stays limited to accepted/active consults).
+
+**Remove from my list** hides a consult for **you only**, with a "Show hidden" option to restore it. Nothing is
+deleted: the consult, messages, records, MCs, prescriptions, follow-ups and ratings stay as they are, and the other
+person still sees the consult. Only ended consults can be hidden.
+
+**Real deletion is not in the app.** These are medical records, so a real deletion request (for example under
+PDPA) will be handled later as an **admin process**, not by the patient or doctor.
 
 ## Licence
 

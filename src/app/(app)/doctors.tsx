@@ -17,7 +17,10 @@ const SORTS = [
   { value: 'fastest', label: 'Fastest reply' },
   { value: 'tier', label: 'Top tier' },
 ] as const;
-const TIER_RANK = { Gold: 0, Silver: 1, Bronze: 2 } as const;
+// New doctors (not enough consults/ratings for a tier yet) sit between Silver and Bronze, so one
+// early rating can never push them to the bottom.
+const TIER_RANK = { Gold: 0, Silver: 1, New: 2, Bronze: 3 } as const;
+const rankOf = (d: NearbyDoctor) => (d.tier_provisional ? TIER_RANK.New : TIER_RANK[d.tier]);
 
 function sortDoctors(list: NearbyDoctor[], sort: Sort) {
   const by = [...list];
@@ -25,7 +28,7 @@ function sortDoctors(list: NearbyDoctor[], sort: Sort) {
   const reply = (d: NearbyDoctor) => d.avg_reply_minutes ?? 1e9;
   if (sort === 'nearest') by.sort((a, b) => dist(a) - dist(b));
   if (sort === 'fastest') by.sort((a, b) => reply(a) - reply(b) || dist(a) - dist(b));
-  if (sort === 'tier') by.sort((a, b) => TIER_RANK[a.tier] - TIER_RANK[b.tier] || dist(a) - dist(b));
+  if (sort === 'tier') by.sort((a, b) => rankOf(a) - rankOf(b) || dist(a) - dist(b));
   return by;
 }
 

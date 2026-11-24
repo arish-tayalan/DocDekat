@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { FeedbackCard } from '@/components/FeedbackCard';
 import { FollowupCard } from '@/components/FollowupCard';
 import { PatientLabsCard } from '@/components/PatientLabsCard';
 import { PlanCard } from '@/components/PlanCard';
@@ -271,6 +272,8 @@ export default function ConsultScreen() {
               )}
 
               {isDoctor && <PatientHealthCard consult={consult} />}
+
+              {!isDoctor && <FeedbackCard consult={consult} userId={me} />}
 
               {isDoctor && <PatientLabsCard consult={consult} />}
 

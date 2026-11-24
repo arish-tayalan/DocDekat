@@ -105,18 +105,21 @@ begin
 
       insert into public.doctors (
         id, mmc_number, verified, specialty, clinic_name, clinic_address, location,
-        is_online, tier, avg_reply_minutes, followup_rate, rating, is_sample
+        is_online, tier, avg_reply_minutes, followup_rate, rating, is_sample,
+        rating_count, tier_provisional
       ) values (
         uid, 'SAMPLE-' || lpad(s.n::text, 4, '0'), true, s.specialty, s.clinic_name, s.clinic_address,
         extensions.st_setsrid(extensions.st_makepoint(s.lng, s.lat), 4326)::extensions.geography,
-        true, s.tier, s.reply_min, s.followup, s.rating, true
+        true, s.tier, s.reply_min, s.followup, s.rating, true,
+        case s.tier when 'Gold' then 40 when 'Silver' then 22 else 9 end, false   -- believable rating count; not "New"
       )
       on conflict (id) do update set
         specialty = excluded.specialty, clinic_name = excluded.clinic_name,
         clinic_address = excluded.clinic_address, location = excluded.location,
         is_online = true, verified = true, tier = excluded.tier,
         avg_reply_minutes = excluded.avg_reply_minutes, followup_rate = excluded.followup_rate,
-        rating = excluded.rating, is_sample = true;
+        rating = excluded.rating, is_sample = true,
+        rating_count = excluded.rating_count, tier_provisional = false;
     end;
   end loop;
 end;

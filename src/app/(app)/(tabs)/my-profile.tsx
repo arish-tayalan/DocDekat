@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -5,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Checkbox } from '@/components/Checkbox';
 import { Chips } from '@/components/Chips';
+import { PerformanceSection } from '@/components/TierCard';
 import { TextField } from '@/components/TextField';
 import { useAuth } from '@/lib/auth';
 import {
@@ -39,6 +41,7 @@ function parseNumber(text: string, label: string, min: number, max: number): num
 }
 
 export default function Profile() {
+  const router = useRouter();
   const { profile, session, signOut, refreshProfile } = useAuth();
   const isPatient = profile?.role === 'patient';
   const userId = session?.user.id;
@@ -174,6 +177,8 @@ export default function Profile() {
             <Text className="mt-1 text-muted">{session?.user.email}</Text>
           </View>
 
+          {profile?.role === 'doctor' && userId && <PerformanceSection userId={userId} />}
+
           <TextField label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
           <TextField
             label="Phone"
@@ -281,6 +286,7 @@ export default function Profile() {
           {saved && <Text className="text-primary">Saved.</Text>}
 
           <Button title="Save" onPress={onSave} loading={saving} />
+          <Button title="Past consults" variant="secondary" onPress={() => router.push('/history')} />
           <Button title="Log out" variant="secondary" onPress={signOut} />
 
           <Text className="mt-2 text-center text-xs text-muted">

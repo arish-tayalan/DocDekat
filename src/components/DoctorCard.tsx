@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { ratingText } from '@/lib/feedback';
 import type { NearbyDoctor } from '@/lib/nearby';
 
 const TIER_STYLE = {
@@ -9,7 +10,15 @@ const TIER_STYLE = {
   Bronze: { box: 'bg-bronze-bg', text: 'text-bronze-fg' },
 } as const;
 
-export function TierBadge({ tier }: { tier: NearbyDoctor['tier'] }) {
+// "New" replaces the tier until a doctor has enough consults and ratings (so nobody is ranked on one rating).
+export function TierBadge({ tier, provisional }: { tier: NearbyDoctor['tier']; provisional?: boolean }) {
+  if (provisional) {
+    return (
+      <View className="rounded-full bg-primary-light px-2.5 py-1">
+        <Text className="text-xs font-semibold text-primary">New</Text>
+      </View>
+    );
+  }
   const s = TIER_STYLE[tier] ?? TIER_STYLE.Bronze;
   return (
     <View className={`rounded-full px-2.5 py-1 ${s.box}`}>
@@ -37,7 +46,7 @@ export function DoctorCard({
           <Text className="text-base font-semibold text-ink">{doctor.full_name ?? 'Doctor'}</Text>
           <Text className="text-sm text-muted">{doctor.specialty ?? 'General'}</Text>
         </View>
-        <TierBadge tier={doctor.tier} />
+        <TierBadge tier={doctor.tier} provisional={doctor.tier_provisional} />
       </View>
 
       <Text className="text-sm text-ink">{doctor.clinic_name}</Text>
@@ -55,7 +64,7 @@ export function DoctorCard({
         </View>
         <View className="flex-row items-center gap-1">
           <Ionicons name="star" size={16} color="#8A4A0B" />
-          <Text className="text-sm text-muted">{doctor.rating != null ? doctor.rating.toFixed(1) : 'New'}</Text>
+          <Text className="text-sm text-muted">{ratingText(doctor.rating, doctor.rating_count)}</Text>
         </View>
       </View>
 

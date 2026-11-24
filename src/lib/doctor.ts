@@ -29,6 +29,9 @@ export type DoctorSelf = {
   rating: number | null;
   avg_reply_minutes: number | null;
   followup_rate: number | null;
+  rating_count: number;
+  tier_provisional: boolean;
+  tier_score: number | null;
 };
 
 export type DoctorInput = {

@@ -1,7 +1,9 @@
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/Button';
 import { Chips } from '@/components/Chips';
 import { VisitCard } from '@/components/VisitCard';
 import { useAuth } from '@/lib/auth';
@@ -15,6 +17,7 @@ const TABS = [
 
 // The patient's follow-ups. The doctor suggests a time; you confirm it or ask for another.
 export default function Visits() {
+  const router = useRouter();
   const { session } = useAuth();
   const visits = useMyVisits(session?.user.id, 'patient');
   const [tab, setTab] = useState<Tab>('upcoming');
@@ -32,6 +35,7 @@ export default function Visits() {
         <Text className="text-2xl font-bold text-ink">Visits</Text>
         <Text className="mt-1 text-muted">Follow-ups your doctor suggests. Times are Malaysia time.</Text>
       </View>
+      <Button title="Past consults" variant="secondary" onPress={() => router.push('/history')} />
       <Chips label="Show" options={TABS} value={tab} onChange={(v) => setTab(v ?? 'upcoming')} />
       {visits.isLoading && <ActivityIndicator color="#0F766E" />}
       {visits.isError && <Text className="text-red-700">Could not load your visits.</Text>}

@@ -107,7 +107,7 @@ export default function Symptoms() {
                 Before you talk to a doctor we need your age, sex and allergies (or "no known allergies"). It takes a
                 minute and keeps the advice safe.
               </Text>
-              <Button title="Complete my health profile" onPress={() => router.push('/profile')} />
+              <Button title="Complete my health profile" onPress={() => router.push('/my-profile')} />
             </View>
           )}
 
