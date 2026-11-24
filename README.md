@@ -22,7 +22,9 @@ not for how many they see.
 | Visits and follow-ups (doctor suggests, patient confirms), directions (Google Maps / Waze), patient lab uploads | Done (video join is "coming soon") |
 | Patient feedback, doctor tiers (Bronze / Silver / Gold, or "New"), doctor dashboard | Done |
 | Past consults for patients and doctors (read-only), with "remove from my list" (hides for you only, nothing is deleted) | Done |
-| Push notifications, shareable Android build | Planned (step 10) |
+| Shareable Android build (EAS APK) | Done (10a) |
+| Push notifications (new request, accept, message, document, follow-up; on/off in Profile) | Built and tested by SQL and unit tests (60 + 5 checks); **not yet confirmed on a real device** (needs Firebase set-up and a new APK) |
+| Web version for iPhone (Cloudflare Pages) | Planned (10d) |
 | Video calls, payments in RM, admin panel, BM language | Later |
 
 ## Tech stack
@@ -104,6 +106,8 @@ npx supabase db query --remote --file supabase/tests/labs_security.sql
 npx supabase db query --remote --file supabase/tests/feedback_security.sql
 npx supabase db query --remote --file supabase/tests/tier_logic.sql
 npx supabase db query --remote --file supabase/tests/history_security.sql
+npx supabase db query --remote --file supabase/tests/push_security.sql
+node --test supabase/functions/send-push/message.test.ts     # send-push never uses caller-supplied text
 ```
 
 `scripts/check-render-record.mjs` checks the PDF function from outside (401 / 403 / idempotency); the
@@ -151,6 +155,28 @@ account. The build takes roughly 10 to 30 minutes and ends with a download link 
 The build is only for people you send it to; it is not on the Play Store. The app id is `com.docdekat.app` for both
 Android and iOS (iPhone builds need a paid Apple Developer account; until then iPhone users can use the web version
 or Expo Go).
+
+## Push notifications
+
+Pings go out for: a **new consult request** (to the doctor, plus a second nudge when about 2 minutes are left),
+a **doctor accepting**, a **new chat message** (at most one per consult every 2 minutes), a **document** issued
+(MC, prescription, summary) and a **follow-up** suggested (to the patient). **No medical detail is ever in a
+notification** ("New message from your doctor", never the message): lock screens are visible to anyone. The texts are
+fixed sentences in the database (`push_text`), and a test checks that no symptom, chat text or name leaves the database.
+Doctors' consult requests use a loud Android channel ("Consult requests": sound and pop-up). Profile has an on/off switch.
+
+How it works: the phone registers an Expo push token (`register_push_token`); database triggers call the
+`send-push` Edge Function through `pg_net`; that function sends to Expo, which delivers through Google (FCM) on
+Android and Apple (APNs) on iPhone. The database tells the function only **who**, **what kind of event** and **which
+consult**; the function looks the fixed words up itself, so even someone who got hold of the shared secret cannot make it
+send custom text (unit test: `node --test supabase/functions/send-push/message.test.ts`). The function URL and a shared secret live in **Supabase Vault**, never in Git.
+
+**Status: built and tested by SQL and unit tests, but not yet confirmed on a real phone.** The Firebase set-up, a new
+APK and a two-phone check are still to do (see below); until then treat push as unproven.
+
+Push works only in the **installed app** on a real phone: not in Expo Go, not on an emulator, not in the web version
+(the switch is shown disabled with a reason). Delivery can be late on phones with aggressive battery saving, so the
+in-app request list stays the source of truth. iPhone push needs a paid Apple Developer account (not set up yet).
 
 ## Doctor tiers (quality, not volume)
 

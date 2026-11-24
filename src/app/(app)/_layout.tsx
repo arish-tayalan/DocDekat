@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router';
 
+import { PushSetup } from '@/components/PushSetup';
+
 // Everything a logged-in user sees: the tab bar lives in (tabs); full screens that open
 // on top of the tabs (symptoms, doctors, consult chat, issue-record, suggest-visit) sit beside it.
 //
@@ -9,5 +11,10 @@ import { Stack } from 'expo-router';
 // Expo Router builds when navigating, which logged "ROUTE_NAMES_CHANGED ... was not handled by any
 // navigator" in development.
 export default function AppLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <>
+      <PushSetup />
+      <Stack screenOptions={{ headerShown: false }} />
+    </>
+  );
 }

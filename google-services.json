@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "464008897970",
+    "project_id": "docdekat-51afc",
+    "storage_bucket": "docdekat-51afc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:464008897970:android:cadf2ca211f6a940c1b0ab",
+        "android_client_info": {
+          "package_name": "com.docdekat.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBtYIDvq6RMTGI6xyuP3VQOw_H9SXYdsXg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

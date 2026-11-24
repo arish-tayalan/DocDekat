@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { unregisterPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 
 export type Role = 'patient' | 'doctor' | 'admin';
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const signOut = async () => {
+    await unregisterPush(); // while still logged in, so this phone stops getting your notifications
     await supabase.auth.signOut();
   };
 

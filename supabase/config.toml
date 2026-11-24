@@ -433,3 +433,6 @@ enabled = true
 # they are the consult's doctor), so the gateway check is off.
 [functions.render-record]
 verify_jwt = false
+
+[functions.send-push]
+verify_jwt = false

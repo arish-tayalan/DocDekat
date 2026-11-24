@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Checkbox } from '@/components/Checkbox';
 import { Chips } from '@/components/Chips';
+import { NotificationsSwitch } from '@/components/NotificationsSwitch';
 import { PerformanceSection } from '@/components/TierCard';
 import { TextField } from '@/components/TextField';
 import { useAuth } from '@/lib/auth';
@@ -281,6 +282,8 @@ export default function Profile() {
               </View>
             </>
           )}
+
+          {userId && <NotificationsSwitch userId={userId} />}
 
           {error && <Text className="text-red-700">{error}</Text>}
           {saved && <Text className="text-primary">Saved.</Text>}

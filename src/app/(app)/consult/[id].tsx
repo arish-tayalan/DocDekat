@@ -19,6 +19,7 @@ import { FollowupCard } from '@/components/FollowupCard';
 import { PatientLabsCard } from '@/components/PatientLabsCard';
 import { PlanCard } from '@/components/PlanCard';
 import { useAuth } from '@/lib/auth';
+import { setActiveConsult } from '@/lib/push';
 import {
   isExpired,
   useAcceptConsult,
@@ -97,6 +98,11 @@ export default function ConsultScreen() {
   const { session, profile } = useAuth();
   const me = session?.user.id;
   const isDoctor = profile?.role === 'doctor';
+
+  useEffect(() => {
+    setActiveConsult(id ?? null); // no banner for a ping about the consult you are looking at
+    return () => setActiveConsult(null);
+  }, [id]);
 
   const consultQuery = useConsult(id);
   useConsultRealtime(id);
