@@ -126,6 +126,32 @@ supabase/
 Design: background `#F4F7F6`, cards white, primary teal `#0F766E`, Space Grotesk for headings and Inter for
 body text. Malaysia defaults: RM, kg, cm, +60 phone numbers, emergency number 999.
 
+## Sharing the app (Android APK)
+
+The app is built in the cloud with **EAS Build** (free Expo account). One-time setup, then one command per build:
+
+```bash
+npx eas-cli login                                   # your Expo account
+npx eas-cli init                                    # links this folder to an Expo project (writes a project id into app.json)
+npx eas-cli env:push preview --path .env            # sends your two EXPO_PUBLIC_ values to the cloud build (pick "plaintext" if asked)
+npx eas-cli build --platform android --profile preview
+```
+
+(Use `npx eas-cli`, not `npx eas`: the package is called `eas-cli`.) The first build asks whether to generate an
+Android keystore: answer **yes** and let Expo keep it; it is what signs every future build, so do not lose that Expo
+account. The build takes roughly 10 to 30 minutes and ends with a download link and QR code for the `.apk`.
+
+**Installing the APK (for testers).** Send the link or the downloaded `.apk` file on WhatsApp.
+1. Open the file on the Android phone. If asked, allow your browser or WhatsApp to **install unknown apps**
+   (Settings > Apps > special access). This is normal for an app that is not from the Play Store.
+2. Google **Play Protect** may say "App not scanned" or "Blocked by Play Protect". This is because the app is new
+   and not published, not because it is harmful. Tap **More details** > **Install anyway** (or **Scan app**, then install).
+3. Open DocDekat and sign up. Everything in it is **sample data**; it is not a real medical service.
+
+The build is only for people you send it to; it is not on the Play Store. The app id is `com.docdekat.app` for both
+Android and iOS (iPhone builds need a paid Apple Developer account; until then iPhone users can use the web version
+or Expo Go).
+
 ## Doctor tiers (quality, not volume)
 
 A doctor's tier is **Bronze, Silver or Gold**, or **"New"** until they have enough history. It is
