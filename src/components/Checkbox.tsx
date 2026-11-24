@@ -1,5 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
+import { Icon } from '@/components/Icon';
 
 type Props = {
   label: string;
@@ -14,7 +15,7 @@ export function Checkbox({ label, checked, onChange }: Props) {
       onPress={() => onChange(!checked)}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
-      className={`min-h-[52px] flex-row items-center gap-3 rounded-2xl border px-4 ${
+      className={`min-h-[52px] flex-row items-center gap-3 rounded-card border-[1.5px] px-4 ${
         checked ? 'border-primary bg-primary-light' : 'border-line bg-card'
       }`}
     >
@@ -23,7 +24,7 @@ export function Checkbox({ label, checked, onChange }: Props) {
           checked ? 'border-primary bg-primary' : 'border-muted bg-card'
         }`}
       >
-        {checked && <Ionicons name="checkmark" size={18} color="#FFFFFF" />}
+        {checked && <Icon name="checkmark" size={18} tone="bg" />}
       </View>
       <Text className="flex-1 font-semibold text-ink">{label}</Text>
     </Pressable>

@@ -128,8 +128,24 @@ supabase/
   fonts/            Noto Sans SC (subset) and Tamil, with licence notes
 ```
 
-Design: background `#F4F7F6`, cards white, primary teal `#0F766E`, Space Grotesk for headings and Inter for
-body text. Malaysia defaults: RM, kg, cm, +60 phone numbers, emergency number 999.
+## Design: "Warm Batik" and dark mode
+
+All colours, fonts, corner radius and spacing live in **one file: `src/theme/tokens.js`**. Screens use class names such as
+`bg-bg`, `text-ink`, `bg-accent`, `rounded-card`; those read the theme, so changing a value in `tokens.js` re-colours every
+screen. Raw colours for icons and switches come from `useTheme().c` (or the `Icon` component).
+
+- **Light** (Warm Batik): sand background, white cards with a 1.5px sand border, deep-teal banner, amber main buttons,
+  gold ring on the logo and avatars.
+- **Dark** (Batik at night): the same layout in dark teal with a lighter amber button.
+- **Profile > Appearance**: System / Light / Dark. The choice is remembered on the device (phone storage, or the browser's
+  localStorage) and applies at once. "System" follows the phone.
+- Font: Nunito (weights 400 to 900). Use `Text` and `TextInput` from `@/components/Text`, not the react-native ones: they pick the
+  right Nunito file from the `font-bold` / `font-extrabold` / `font-black` class.
+- The batik pattern and the logo are SVG (`react-native-svg`): `BatikHeader.tsx`, `Logo.tsx`.
+- Check text contrast (WCAG AA, 4.5:1) after changing a colour: `node scripts/check-contrast.js`.
+
+Malaysia defaults: RM, kg, cm, +60 phone numbers, emergency number 999. The app's text is English; the only non-English
+word is the name DocDekat (sample clinics keep their Malay names, e.g. "Klinik Molek Sample", because they are data).
 
 ## Sharing the app (Android APK)
 

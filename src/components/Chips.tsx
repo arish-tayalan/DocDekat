@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
 
 type Props<T extends string> = {
   label: string;
@@ -19,7 +20,7 @@ export function Chips<T extends string>({ label, options, value, onChange }: Pro
             <Pressable
               key={o.value}
               onPress={() => onChange(selected ? null : o.value)}
-              className={`min-h-[44px] min-w-[56px] items-center justify-center rounded-xl border px-4 ${
+              className={`min-h-[44px] min-w-[56px] items-center justify-center rounded-field border-[1.5px] px-4 ${
                 selected ? 'border-primary bg-primary-light' : 'border-line bg-card'
               }`}
             >

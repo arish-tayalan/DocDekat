@@ -1,23 +1,25 @@
+const { light, radius } = require('./src/theme/tokens');
+
+// Every colour is a CSS variable (--c-<name>) whose value comes from src/theme/tokens.js.
+// ThemeProvider sets the variables for the current theme, so a class like `bg-card` is white in light
+// mode and dark teal in dark mode, with no per-screen changes. Add or change colours in tokens.js only.
+const colors = Object.fromEntries(Object.keys(light).map((name) => [name, `var(--c-${name})`]));
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  // The app is light-only for now. "class" also stops NativeWind's web build from crashing
-  // ("Cannot manually set color scheme, as dark mode is type 'media'").
+  // Dark mode is handled by ThemeProvider (variables), not by `dark:` classes.
+  // "class" also stops NativeWind's web build from crashing ("Cannot manually set color scheme").
   darkMode: 'class',
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
-      // DocDekat palette (from CLAUDE.md)
-      colors: {
-        bg: '#F4F7F6',
-        card: '#FFFFFF',
-        ink: '#10201C',
-        muted: '#4B5B57',
-        line: '#CBD5D2',
-        primary: { DEFAULT: '#0F766E', pressed: '#0B5A54', light: '#E3F1EF' },
-        gold: { bg: '#FBEFD9', fg: '#8A4A0B' },
-        silver: { bg: '#E7EBEF', fg: '#3F4A55' },
-        bronze: { bg: '#F5E3D8', fg: '#7A3B1D' },
+      colors,
+      borderRadius: {
+        card: `${radius.card}px`,
+        sheet: `${radius.sheet}px`,
+        field: `${radius.field}px`,
+        banner: `${radius.banner}px`,
       },
     },
   },

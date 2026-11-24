@@ -1,11 +1,15 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/Text';
 
+import { BatikHeader } from '@/components/BatikHeader';
 import { Button } from '@/components/Button';
+import { Logo } from '@/components/Logo';
 import { PasswordField } from '@/components/PasswordField';
 import { TextField } from '@/components/TextField';
 import { supabase } from '@/lib/supabase';
+import { useBannerStatusBar } from '@/theme/useStatusBarStyle';
 
 type SignupRole = 'patient' | 'doctor';
 
@@ -25,6 +29,7 @@ function mismatch(password: string, confirm: string): string | null {
 }
 
 export default function Signup() {
+  useBannerStatusBar();
   const [role, setRole] = useState<SignupRole>('patient');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -62,11 +67,18 @@ export default function Signup() {
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-bg" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerClassName="flex-grow justify-center gap-4 px-6 py-10" keyboardShouldPersistTaps="handled">
-        <View className="mb-2">
-          <Text className="text-3xl font-bold text-ink">Create account</Text>
-          <Text className="mt-1 text-muted">Choose how you will use DocDekat.</Text>
-        </View>
+      <ScrollView contentContainerClassName="flex-grow" keyboardShouldPersistTaps="handled">
+        <BatikHeader>
+          <View className="flex-row items-center gap-4">
+            <Logo size={56} />
+            <View className="flex-1">
+              <Text className="text-2xl font-black text-header-ink">Create account</Text>
+              <Text className="text-header-muted">Choose how you will use DocDekat.</Text>
+            </View>
+          </View>
+        </BatikHeader>
+
+        <View className="gap-4 px-6 py-8">
 
         <View className="flex-row gap-3">
           {ROLES.map((r) => {
@@ -75,11 +87,11 @@ export default function Signup() {
               <Pressable
                 key={r.value}
                 onPress={() => setRole(r.value)}
-                className={`min-h-[72px] flex-1 justify-center rounded-2xl border p-3 ${
+                className={`min-h-[72px] flex-1 justify-center rounded-card border-[1.5px] p-3 ${
                   selected ? 'border-primary bg-primary-light' : 'border-line bg-card'
                 }`}
               >
-                <Text className={`font-semibold ${selected ? 'text-primary' : 'text-ink'}`}>{r.label}</Text>
+                <Text className={`font-extrabold ${selected ? 'text-primary' : 'text-ink'}`}>{r.label}</Text>
                 <Text className="mt-0.5 text-xs text-muted">{r.hint}</Text>
               </Pressable>
             );
@@ -129,14 +141,17 @@ export default function Signup() {
           onSubmitEditing={onSignup}
         />
 
-        {error && <Text className="text-red-700">{error}</Text>}
+        {error && <Text className="text-danger">{error}</Text>}
         {notice && <Text className="text-primary">{notice}</Text>}
 
         <Button title="Sign up" onPress={onSignup} loading={busy} />
 
-        <Link href="/login" className="mt-2 text-center text-primary">
-          Already have an account? Log in
+        <Link href="/login" asChild>
+          <Pressable accessibilityRole="link" className="min-h-[44px] items-center justify-center">
+            <Text className="text-center font-extrabold text-primary">Already have an account? Log in</Text>
+          </Pressable>
         </Link>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

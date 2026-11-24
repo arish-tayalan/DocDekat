@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
 
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
@@ -16,6 +16,7 @@ import {
   VISIT_STATUS_LABEL,
   type Visit,
 } from '@/lib/visits';
+import { Icon } from '@/components/Icon';
 
 const MODE_LABEL = { chat: 'Chat', video: 'Video', clinic: 'Clinic visit' } as const;
 
@@ -58,7 +59,7 @@ export function VisitCard({ visit, role }: { visit: Visit; role: 'patient' | 'do
     router.push({ pathname: '/symptoms', params: { doctorId: visit.doctor_id, doctorName: visit.doctor_name ?? '' } });
 
   return (
-    <View className="gap-2 rounded-2xl border border-line bg-card p-4">
+    <View className="gap-2 rounded-card border-[1.5px] border-line bg-card p-4">
       <View className="flex-row flex-wrap items-center gap-2">
         <View className={`rounded-full px-2.5 py-1 ${s[0]}`}>
           <Text className={`text-xs font-semibold ${s[1]}`}>{VISIT_STATUS_LABEL[visit.status]}</Text>
@@ -69,7 +70,7 @@ export function VisitCard({ visit, role }: { visit: Visit; role: 'patient' | 'do
         <Text className="text-xs text-muted">Follow-up</Text>
       </View>
 
-      <Text className="text-base font-semibold text-ink">{formatVisitTime(visit.scheduled_at)}</Text>
+      <Text className="text-base font-extrabold text-ink">{formatVisitTime(visit.scheduled_at)}</Text>
       <Text className="text-sm text-ink">
         {isPatient ? visit.doctor_name ?? 'Doctor' : visit.patient_name ?? 'Patient'}
         {isPatient && visit.doctor_clinic ? ` · ${visit.doctor_clinic}` : ''}
@@ -80,7 +81,7 @@ export function VisitCard({ visit, role }: { visit: Visit; role: 'patient' | 'do
       {visit.reason ? <Text className="text-sm text-ink">For: {visit.reason}</Text> : null}
 
       {visit.status === 'change_requested' && visit.change_note ? (
-        <View className="rounded-xl bg-gold-bg p-3">
+        <View className="rounded-field bg-gold-bg p-3">
           <Text className="text-xs font-semibold text-gold-fg">
             {isPatient ? 'You asked for a change' : 'The patient asked for a change'}
           </Text>
@@ -119,7 +120,7 @@ export function VisitCard({ visit, role }: { visit: Visit; role: 'patient' | 'do
             </View>
           )}
           {visit.mode === 'video' && (
-            <View className="min-h-[48px] items-center justify-center rounded-xl bg-silver-bg px-4 opacity-70">
+            <View className="min-h-[48px] items-center justify-center rounded-field bg-silver-bg px-4 opacity-70">
               <Text className="font-semibold text-silver-fg">Join video · Coming soon</Text>
             </View>
           )}
@@ -127,7 +128,7 @@ export function VisitCard({ visit, role }: { visit: Visit; role: 'patient' | 'do
         </View>
       )}
       {isPatient && asking && (
-        <View className="gap-2 rounded-xl border border-line p-3">
+        <View className="gap-2 rounded-field border-[1.5px] border-line p-3">
           <TextField
             label="What would suit you?"
             value={note}
@@ -178,12 +179,12 @@ export function VisitCard({ visit, role }: { visit: Visit; role: 'patient' | 'do
           disabled={cancel.isPending}
           className="min-h-[44px] flex-row items-center justify-center gap-2"
         >
-          <Ionicons name="close-circle-outline" size={18} color="#7A3B1D" />
+          <Icon name="close-circle-outline" size={18} tone="bronze-fg" />
           <Text className="font-semibold text-bronze-fg">Cancel this follow-up</Text>
         </Pressable>
       )}
 
-      {error && <Text className="text-xs text-red-700">{error}</Text>}
+      {error && <Text className="text-xs text-danger">{error}</Text>}
     </View>
   );
 }

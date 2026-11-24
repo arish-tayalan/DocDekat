@@ -1,9 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
 
 import { Button } from '@/components/Button';
 import { openRecordFile, prettyDate, RECORD_LABEL, useRetryRecordFile, type RecordRow } from '@/lib/records';
+import { Icon } from '@/components/Icon';
+import { SkeletonCard } from '@/components/Skeleton';
 
 type Props = {
   record: RecordRow;
@@ -75,7 +77,7 @@ export function RecordCard({ record, canCorrect, onCorrect, isIssuingDoctor }: P
   }
 
   return (
-    <View className={`gap-2 rounded-2xl border p-4 ${replaced ? 'border-line bg-bg opacity-70' : 'border-line bg-card'}`}>
+    <View className={`gap-2 rounded-card border-[1.5px] p-4 ${replaced ? 'border-line bg-bg opacity-70' : 'border-line bg-card'}`}>
       <View className="flex-row flex-wrap items-center gap-2">
         <View className="rounded-full bg-primary-light px-2.5 py-1">
           <Text className="text-xs font-semibold text-primary">{RECORD_LABEL[record.type]}</Text>
@@ -90,11 +92,11 @@ export function RecordCard({ record, canCorrect, onCorrect, isIssuingDoctor }: P
         )}
       </View>
 
-      <Text className={`text-base font-semibold text-ink ${replaced ? 'line-through' : ''}`}>{record.title}</Text>
+      <Text className={`text-base font-extrabold text-ink ${replaced ? 'line-through' : ''}`}>{record.title}</Text>
 
       {record.watermark && (
         <View className="self-start rounded-lg bg-bronze-bg px-2.5 py-1">
-          <Text className="text-xs font-bold tracking-wide text-bronze-fg">{record.watermark}</Text>
+          <Text className="text-xs font-extrabold tracking-wide text-bronze-fg">{record.watermark}</Text>
         </View>
       )}
 
@@ -110,13 +112,13 @@ export function RecordCard({ record, canCorrect, onCorrect, isIssuingDoctor }: P
         <Pressable
           onPress={onOpen}
           disabled={opening}
-          className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-line bg-card px-4"
+          className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-field border-[1.5px] border-line bg-card px-4"
         >
           {opening ? (
-            <ActivityIndicator color="#0F766E" />
+            <SkeletonCard />
           ) : (
             <>
-              <Ionicons name="document-text-outline" size={18} color="#0F766E" />
+              <Icon name="document-text-outline" size={18} tone="icon" />
               <Text className="font-semibold text-primary">Open PDF</Text>
             </>
           )}
@@ -132,8 +134,8 @@ export function RecordCard({ record, canCorrect, onCorrect, isIssuingDoctor }: P
         <Text className="text-xs text-muted">The PDF file is being prepared…</Text>
       )}
 
-      {retry.isError && <Text className="text-xs text-red-700">{(retry.error as Error).message}</Text>}
-      {error && <Text className="text-xs text-red-700">{error}</Text>}
+      {retry.isError && <Text className="text-xs text-danger">{(retry.error as Error).message}</Text>}
+      {error && <Text className="text-xs text-danger">{error}</Text>}
 
       {canCorrect && !replaced && onCorrect && (
         <Button title="Issue a corrected version" variant="secondary" onPress={onCorrect} />

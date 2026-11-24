@@ -1,15 +1,18 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Chips } from '@/components/Chips';
+import { EmergencyStrip } from '@/components/EmergencyStrip';
 import { DoctorCard } from '@/components/DoctorCard';
 import { TextField } from '@/components/TextField';
 import { consultHref, useRequestConsult, type ConsultDuration, type ConsultMode } from '@/lib/consults';
 import { locateFromText, locateWithGps, useNearbyDoctors, type NearbyDoctor, type Origin } from '@/lib/nearby';
+import { Icon } from '@/components/Icon';
+import { SkeletonCard } from '@/components/Skeleton';
 
 type Sort = 'nearest' | 'fastest' | 'tier';
 const SORTS = [
@@ -97,13 +100,13 @@ export default function Doctors() {
   const header = (
     <View className="gap-4 pb-2">
       <View>
-        <Text className="text-2xl font-bold text-ink">Doctors near you</Text>
+        <Text className="text-2xl font-black text-ink">Doctors near you</Text>
         <Text className="mt-1 text-muted">Online, verified doctors. Prototype with sample doctors.</Text>
       </View>
 
       {origin && (
-        <View className="flex-row items-center gap-2 rounded-2xl border border-line bg-card p-3">
-          <Ionicons name="location-outline" size={20} color="#0F766E" />
+        <View className="flex-row items-center gap-2 rounded-card border-[1.5px] border-line bg-card p-3">
+          <Icon name="location-outline" size={20} tone="icon" />
           <Text className="flex-1 text-ink">
             {origin.source === 'gps' ? 'Near you: ' : 'Searching near: '}
             {origin.area}
@@ -145,18 +148,18 @@ export default function Doctors() {
         </View>
       )}
 
-      {message && <Text className="text-red-700">{message}</Text>}
-      {requestError && <Text className="text-red-700">{requestError}</Text>}
+      {message && <Text className="text-danger">{message}</Text>}
+      {requestError && <Text className="text-danger">{requestError}</Text>}
       {!canStart && (
-        <View className="gap-2 rounded-2xl border border-line bg-card p-4">
+        <View className="gap-2 rounded-card border-[1.5px] border-line bg-card p-4">
           <Text className="text-sm text-muted">Tell us your symptoms first so a doctor knows how to help.</Text>
           <Button title="Describe my symptoms" variant="secondary" onPress={() => router.replace('/symptoms')} />
         </View>
       )}
-      {locating && !needTyped && <ActivityIndicator color="#0F766E" />}
+      {locating && !needTyped && <SkeletonCard />}
 
-      {origin && search.isLoading && <ActivityIndicator color="#0F766E" />}
-      {search.isError && <Text className="text-red-700">Could not load doctors. Please try again.</Text>}
+      {origin && search.isLoading && <SkeletonCard />}
+      {search.isError && <Text className="text-danger">Could not load doctors. Please try again.</Text>}
 
       {search.data && (
         <>
@@ -192,9 +195,7 @@ export default function Doctors() {
         )}
         ListFooterComponent={
           <View className="mt-3 gap-3">
-            <View className="rounded-2xl border border-line bg-card p-4">
-              <Text className="text-sm text-muted">In an emergency, call 999.</Text>
-            </View>
+            <EmergencyStrip />
             <Button title="Back" variant="secondary" onPress={() => router.back()} />
           </View>
         }

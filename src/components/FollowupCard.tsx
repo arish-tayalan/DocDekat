@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/Text';
 
 import { Button } from '@/components/Button';
 import { VisitCard } from '@/components/VisitCard';
 import type { Consult } from '@/lib/consults';
 import { canIssueRecords } from '@/lib/records';
 import { OPEN_VISIT, useConsultVisits } from '@/lib/visits';
+import { SkeletonCard } from '@/components/Skeleton';
 
 // "Follow-up" inside the consult: the doctor suggests a time, the patient confirms or asks to change.
 export function FollowupCard({ consult, isDoctor, myId }: { consult: Consult; isDoctor: boolean; myId?: string }) {
@@ -20,9 +22,9 @@ export function FollowupCard({ consult, isDoctor, myId }: { consult: Consult; is
   if (isDoctor && list.length === 0 && !canSuggest && !visits.isLoading) return null;
 
   return (
-    <View className="gap-3 rounded-2xl border border-line bg-card p-4">
-      <Text className="text-base font-semibold text-ink">Follow-up</Text>
-      {visits.isLoading && <ActivityIndicator color="#0F766E" />}
+    <View className="gap-3 rounded-card border-[1.5px] border-line bg-card p-4">
+      <Text className="text-base font-extrabold text-ink">Follow-up</Text>
+      {visits.isLoading && <SkeletonCard />}
       {list.map((v) => (
         <VisitCard key={v.id} visit={v} role={isDoctor ? 'doctor' : 'patient'} />
       ))}

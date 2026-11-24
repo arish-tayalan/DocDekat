@@ -1,6 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, View, type TextInputProps } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
+import { Icon } from '@/components/Icon';
 
 type Props = Omit<TextInputProps, 'secureTextEntry' | 'autoComplete' | 'textContentType'> & {
   label: string;
@@ -26,12 +27,11 @@ export function PasswordField({ label, kind, hint, error, className, ...inputPro
           spellCheck={false}
           autoComplete={kind === 'new' ? 'new-password' : 'current-password'}
           textContentType={kind === 'new' ? 'newPassword' : 'password'}
-          placeholderTextColor="#7A8985"
           accessibilityLabel={label}
           accessibilityHint={hint}
           // pr-12 keeps typed text clear of the eye button (44px wide)
-          className={`min-h-[48px] rounded-xl border bg-card pl-4 pr-12 text-ink ${
-            error ? 'border-red-700' : 'border-line'
+          className={`min-h-[48px] rounded-field border-[1.5px] bg-card pl-4 pr-12 text-ink ${
+            error ? 'border-danger' : 'border-line'
           } ${className ?? ''}`}
         />
         <Pressable
@@ -41,11 +41,11 @@ export function PasswordField({ label, kind, hint, error, className, ...inputPro
           hitSlop={4}
           className="absolute right-0 h-12 w-12 items-center justify-center"
         >
-          <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={22} color="#4B5B57" />
+          <Icon name={visible ? 'eye-off-outline' : 'eye-outline'} size={22} tone="muted" />
         </Pressable>
       </View>
       {error ? (
-        <Text accessibilityRole="alert" className="text-sm text-red-700">
+        <Text accessibilityRole="alert" className="text-sm text-danger">
           {error}
         </Text>
       ) : hint ? (

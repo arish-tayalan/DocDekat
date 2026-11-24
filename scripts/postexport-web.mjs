@@ -11,7 +11,7 @@ html = html.replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" conten
 
 const tags = `
     <meta name="description" content="Talk to a doctor near you. Prototype with sample data only." />
-    <meta name="theme-color" content="#0F766E" />
+    <meta name="theme-color" content="#134E4A" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="DocDekat" />

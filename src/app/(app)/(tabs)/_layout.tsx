@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 
 import { useAuth, type Role } from '@/lib/auth';
+import { useTheme } from '@/theme/ThemeProvider';
+import { fonts } from '@/theme/tokens';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -23,14 +25,17 @@ export const unstable_settings = { initialRouteName: 'home' };
 export default function AppLayout() {
   const { profile } = useAuth();
   const role = profile?.role ?? 'patient';
+  const { c } = useTheme();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#0F766E',
-        tabBarInactiveTintColor: '#4B5B57',
-        tabBarStyle: { backgroundColor: '#FFFFFF', borderTopColor: '#CBD5D2' },
+        tabBarActiveTintColor: c.primary,
+        tabBarInactiveTintColor: c.muted,
+        tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line, borderTopWidth: 1.5 },
+        tabBarLabelStyle: { fontFamily: fonts[700], fontSize: 12 },
+        sceneStyle: { backgroundColor: c.bg },
       }}
     >
       {TABS.map((t) => {

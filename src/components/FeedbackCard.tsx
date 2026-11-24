@@ -1,11 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
 
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import type { Consult } from '@/lib/consults';
 import { useAwaitingFeedback, useMyFeedback, useSubmitFeedback } from '@/lib/feedback';
+import { Icon } from '@/components/Icon';
 
 function Stars({ value, onChange, size = 34 }: { value: number; onChange?: (n: number) => void; size?: number }) {
   return (
@@ -18,7 +19,7 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange?: (n: n
           accessibilityLabel={`${n} star${n === 1 ? '' : 's'}`}
           className="h-11 w-11 items-center justify-center"
         >
-          <Ionicons name={n <= value ? 'star' : 'star-outline'} size={size} color="#8A4A0B" />
+          <Icon name={n <= value ? 'star' : 'star-outline'} size={size} tone="gold-fg" />
         </Pressable>
       ))}
     </View>
@@ -40,7 +41,7 @@ export function FeedbackCard({ consult, userId }: { consult: Consult; userId?: s
 
   if (mine.data) {
     return (
-      <View className="gap-1 rounded-2xl border border-line bg-card p-4">
+      <View className="gap-1 rounded-card border-[1.5px] border-line bg-card p-4">
         <Text className="font-semibold text-ink">Thanks for your feedback</Text>
         <Stars value={mine.data.rating} size={22} />
         {mine.data.comment ? <Text className="text-sm text-muted">"{mine.data.comment}"</Text> : null}
@@ -55,7 +56,7 @@ export function FeedbackCard({ consult, userId }: { consult: Consult; userId?: s
   const canRate = awaiting.isError || (awaiting.data ?? []).some((a) => a.consult_id === consult.id);
   if (!canRate) {
     return (
-      <View className="rounded-2xl border border-line bg-card p-4">
+      <View className="rounded-card border-[1.5px] border-line bg-card p-4">
         <Text className="text-sm text-muted">
           This consult can't be rated (the doctor did not send a message, or the 14 days are over).
         </Text>
@@ -74,9 +75,9 @@ export function FeedbackCard({ consult, userId }: { consult: Consult; userId?: s
   }
 
   return (
-    <View className="gap-3 rounded-2xl border border-primary bg-primary-light p-4">
+    <View className="gap-3 rounded-card border-[1.5px] border-primary bg-primary-light p-4">
       <View>
-        <Text className="text-base font-semibold text-primary">How was your consult?</Text>
+        <Text className="text-base font-extrabold text-primary">How was your consult?</Text>
         <Text className="text-sm text-ink">
           Your rating is shown to other patients as part of the doctor's average. Your name is never shown.
         </Text>
@@ -93,7 +94,7 @@ export function FeedbackCard({ consult, userId }: { consult: Consult; userId?: s
         maxLength={500}
         className="min-h-[84px] py-3"
       />
-      {error && <Text className="text-red-700">{error}</Text>}
+      {error && <Text className="text-danger">{error}</Text>}
       <Button title="Send rating" loading={submit.isPending} onPress={onSubmit} />
     </View>
   );

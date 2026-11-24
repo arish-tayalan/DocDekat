@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -18,6 +18,8 @@ import {
   type ConsultMode,
 } from '@/lib/consults';
 import { isHealthReady, useHealth } from '@/lib/health';
+import { EmergencyStrip } from '@/components/EmergencyStrip';
+import { SkeletonCard } from '@/components/Skeleton';
 
 export default function Symptoms() {
   const router = useRouter();
@@ -78,22 +80,17 @@ export default function Symptoms() {
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerClassName="gap-4 px-6 pb-10 pt-6" keyboardShouldPersistTaps="handled">
           <View>
-            <Text className="text-2xl font-bold text-ink">How are you feeling?</Text>
+            <Text className="text-2xl font-black text-ink">How are you feeling?</Text>
             <Text className="mt-1 text-muted">Tell us a little, then we find doctors near you.</Text>
           </View>
 
           {/* Always visible on this screen. */}
-          <View className="flex-row gap-3 rounded-2xl border border-line bg-bronze-bg p-4">
-            <Ionicons name="warning-outline" size={22} color="#7A3B1D" />
-            <Text className="flex-1 text-sm text-bronze-fg">
-              Chest pain, trouble breathing, heavy bleeding, a stroke or a serious injury? Do not wait: call 999 now.
-            </Text>
-          </View>
+          <EmergencyStrip text="Chest pain, trouble breathing, heavy bleeding, a stroke or a serious injury? Do not wait: call 999 now." />
 
-          {loading && <ActivityIndicator color="#0F766E" />}
+          {loading && <SkeletonCard />}
 
           {open.data && (
-            <View className="gap-2 rounded-2xl border border-primary bg-primary-light p-4">
+            <View className="gap-2 rounded-card border-[1.5px] border-primary bg-primary-light p-4">
               <Text className="font-semibold text-primary">You already have an open consult</Text>
               <Text className="text-sm text-ink">Finish or cancel it before starting a new one.</Text>
               <Button title="Open my consult" onPress={() => router.push(consultHref(open.data!.id))} />
@@ -101,7 +98,7 @@ export default function Symptoms() {
           )}
 
           {!loading && !ready && (
-            <View className="gap-2 rounded-2xl border border-line bg-card p-4">
+            <View className="gap-2 rounded-card border-[1.5px] border-line bg-card p-4">
               <Text className="font-semibold text-ink">One quick thing first</Text>
               <Text className="text-sm text-muted">
                 Before you talk to a doctor we need your age, sex and allergies (or "no known allergies"). It takes a
@@ -127,7 +124,7 @@ export default function Symptoms() {
               <Chips label="How long? *" options={DURATION_OPTIONS} value={duration} onChange={setDuration} />
               <Chips label="How do you want to consult? *" options={MODE_OPTIONS} value={mode} onChange={setMode} />
 
-              {error && <Text className="text-red-700">{error}</Text>}
+              {error && <Text className="text-danger">{error}</Text>}
               {/* "Book again": a previous doctor was chosen, so offer to send the request straight to them. */}
               {doctorId ? (
                 <Button

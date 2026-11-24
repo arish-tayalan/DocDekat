@@ -1,9 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
 
 import { TierBadge } from '@/components/DoctorCard';
 import { useFeedbackComments, useTierProgress, type TierProgress } from '@/lib/tier';
+import { Icon } from '@/components/Icon';
+import { SkeletonCard } from '@/components/Skeleton';
 
 function Bar({ pct }: { pct: number }) {
   const w = Math.max(0, Math.min(100, Math.round(pct)));
@@ -78,7 +80,7 @@ export function TierSummary({ userId }: { userId: string }) {
   const progress = useTierProgress(userId);
   const t = progress.data;
 
-  if (progress.isLoading) return <ActivityIndicator color="#0F766E" />;
+  if (progress.isLoading) return <SkeletonCard />;
   if (progress.isError || !t) return null;
 
   const c = t.config;
@@ -92,12 +94,12 @@ export function TierSummary({ userId }: { userId: string }) {
     <Pressable
       onPress={() => router.push('/my-profile')}
       accessibilityLabel="Open my performance"
-      className="min-h-[56px] flex-row items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 active:bg-primary-light"
+      className="min-h-[56px] flex-row items-center gap-3 rounded-card border-[1.5px] border-line bg-card px-4 py-3 active:bg-primary-light"
     >
       <TierBadge tier={t.tier} provisional={t.provisional} />
       <Text className="flex-1 text-ink">{line}</Text>
       <Text className="text-sm font-semibold text-primary">Details</Text>
-      <Ionicons name="chevron-forward" size={18} color="#4B5B57" />
+      <Icon name="chevron-forward" size={18} tone="muted" />
     </Pressable>
   );
 }
@@ -109,8 +111,8 @@ export function PerformanceSection({ userId }: { userId: string }) {
   const comments = useFeedbackComments(userId);
   const t = progress.data;
 
-  if (progress.isLoading) return <ActivityIndicator color="#0F766E" />;
-  if (progress.isError || !t) return <Text className="text-red-700">Could not load your tier.</Text>;
+  if (progress.isLoading) return <SkeletonCard />;
+  if (progress.isError || !t) return <Text className="text-danger">Could not load your tier.</Text>;
 
   const c = t.config;
   const consultsPct = Math.min(100, (t.inputs.consults / Math.max(1, c.min_consults)) * 100);
@@ -118,9 +120,9 @@ export function PerformanceSection({ userId }: { userId: string }) {
 
   return (
     <View className="gap-4">
-      <View className="gap-3 rounded-2xl border border-line bg-card p-4">
+      <View className="gap-3 rounded-card border-[1.5px] border-line bg-card p-4">
         <View className="flex-row items-center justify-between">
-          <Text className="text-lg font-semibold text-ink">My performance</Text>
+          <Text className="text-lg font-extrabold text-ink">My performance</Text>
           <TierBadge tier={t.tier} provisional={t.provisional} />
         </View>
 
@@ -154,7 +156,7 @@ export function PerformanceSection({ userId }: { userId: string }) {
               </>
             ) : (
               <View className="flex-row items-center gap-2">
-                <Ionicons name="trophy-outline" size={18} color="#8A4A0B" />
+                <Icon name="trophy-outline" size={18} tone="gold-fg" />
                 <Text className="text-sm text-ink">You are at the top tier. Keep your quality up to stay there.</Text>
               </View>
             )}
@@ -169,17 +171,17 @@ export function PerformanceSection({ userId }: { userId: string }) {
       </View>
 
       <View className="gap-1">
-        <Text className="text-lg font-semibold text-ink">What your tier is based on</Text>
+        <Text className="text-lg font-extrabold text-ink">What your tier is based on</Text>
       </View>
-      <View className="rounded-2xl border border-line bg-card p-4">
+      <View className="rounded-card border-[1.5px] border-line bg-card p-4">
         <Details t={t} />
       </View>
 
       <View className="gap-2">
-        <Text className="text-lg font-semibold text-ink">Patient comments</Text>
-        {comments.isLoading && <ActivityIndicator color="#0F766E" />}
+        <Text className="text-lg font-extrabold text-ink">Patient comments</Text>
+        {comments.isLoading && <SkeletonCard />}
         {!comments.isLoading && (comments.data ?? []).length === 0 && (
-          <View className="rounded-2xl border border-line bg-card p-4">
+          <View className="rounded-card border-[1.5px] border-line bg-card p-4">
             <Text className="text-sm text-muted">
               Comments appear once you have at least 3, so that no single patient can be picked out. They never show a
               name, and dates are only "this month", "last month" or "earlier".
@@ -187,11 +189,11 @@ export function PerformanceSection({ userId }: { userId: string }) {
           </View>
         )}
         {(comments.data ?? []).map((cm, idx) => (
-          <View key={idx} className="gap-1 rounded-2xl border border-line bg-card p-4">
+          <View key={idx} className="gap-1 rounded-card border-[1.5px] border-line bg-card p-4">
             <View className="flex-row items-center justify-between">
               <View className="flex-row gap-0.5">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <Ionicons key={n} name={n <= cm.rating ? 'star' : 'star-outline'} size={16} color="#8A4A0B" />
+                  <Icon key={n} name={n <= cm.rating ? 'star' : 'star-outline'} size={16} tone="gold-fg" />
                 ))}
               </View>
               <Text className="text-xs text-muted">{cm.when_label}</Text>

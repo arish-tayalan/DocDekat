@@ -1,13 +1,17 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Chips } from '@/components/Chips';
+import { EmptyState } from '@/components/EmptyState';
+import { EmergencyStrip } from '@/components/EmergencyStrip';
 import { VisitCard } from '@/components/VisitCard';
 import { useAuth } from '@/lib/auth';
 import { isUpcoming, useMyVisits } from '@/lib/visits';
+import { SkeletonCard } from '@/components/Skeleton';
 
 type Tab = 'upcoming' | 'past';
 const TABS = [
@@ -32,13 +36,13 @@ export default function Visits() {
   const header = (
     <View className="gap-4 pb-2">
       <View>
-        <Text className="text-2xl font-bold text-ink">Visits</Text>
+        <Text className="text-2xl font-black text-ink">Visits</Text>
         <Text className="mt-1 text-muted">Follow-ups your doctor suggests. Times are Malaysia time.</Text>
       </View>
       <Button title="Past consults" variant="secondary" onPress={() => router.push('/history')} />
       <Chips label="Show" options={TABS} value={tab} onChange={(v) => setTab(v ?? 'upcoming')} />
-      {visits.isLoading && <ActivityIndicator color="#0F766E" />}
-      {visits.isError && <Text className="text-red-700">Could not load your visits.</Text>}
+      {visits.isLoading && <SkeletonCard />}
+      {visits.isError && <Text className="text-danger">Could not load your visits.</Text>}
     </View>
   );
 
@@ -51,19 +55,27 @@ export default function Visits() {
         contentContainerClassName="gap-3 px-6 pb-10 pt-6"
         renderItem={({ item }) => <VisitCard visit={item} role="patient" />}
         ListEmptyComponent={
-          <View className="rounded-2xl border border-line bg-card p-4">
-            <Text className="text-sm text-muted">
-              {visits.isLoading
-                ? 'Loading…'
-                : tab === 'upcoming'
-                  ? 'No follow-ups coming up. After a consult, your doctor can suggest one here.'
-                  : 'No past visits yet.'}
-            </Text>
-          </View>
+          visits.isLoading ? undefined : tab === 'upcoming' ? (
+            <EmptyState
+              icon="calendar-outline"
+              title="No visits coming up"
+              text="After a consult, your doctor can suggest a follow-up and it will show here."
+              actionLabel="Talk to a doctor"
+              onAction={() => router.push('/symptoms')}
+            />
+          ) : (
+            <EmptyState
+              icon="calendar-outline"
+              title="No past visits yet"
+              text="Visits you have finished will be kept here."
+              actionLabel="See upcoming visits"
+              onAction={() => setTab('upcoming')}
+            />
+          )
         }
         ListFooterComponent={
-          <View className="mt-3 rounded-2xl border border-line bg-card p-4">
-            <Text className="text-sm text-muted">In an emergency, call 999. Sample data only.</Text>
+          <View className="mt-3">
+            <EmergencyStrip text="In an emergency, call 999. Sample data only." />
           </View>
         }
       />

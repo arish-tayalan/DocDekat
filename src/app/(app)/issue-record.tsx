@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -15,6 +16,7 @@ import {
   useRecord,
   type PrescriptionItem,
 } from '@/lib/records';
+import { SkeletonCard } from '@/components/Skeleton';
 
 type IssueType = 'note' | 'mc' | 'prescription';
 const emptyItem = (): PrescriptionItem => ({ name: '', dose: '', frequency: '', duration: '', notes: '' });
@@ -113,7 +115,7 @@ export default function IssueRecord() {
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerClassName="gap-4 px-6 pb-10 pt-6" keyboardShouldPersistTaps="handled">
           <View>
-            <Text className="text-2xl font-bold text-ink">
+            <Text className="text-2xl font-black text-ink">
               {correcting ? 'Corrected ' : 'Issue '}
               {RECORD_LABEL[type].toLowerCase()}
             </Text>
@@ -126,11 +128,11 @@ export default function IssueRecord() {
 
           {type !== 'note' && (
             <View className="self-start rounded-lg bg-bronze-bg px-3 py-1.5">
-              <Text className="text-xs font-bold tracking-wide text-bronze-fg">{SAMPLE_WATERMARK}</Text>
+              <Text className="text-xs font-extrabold tracking-wide text-bronze-fg">{SAMPLE_WATERMARK}</Text>
             </View>
           )}
 
-          {correcting && original.isLoading && <ActivityIndicator color="#0F766E" />}
+          {correcting && original.isLoading && <SkeletonCard />}
 
           <TextField label="Title *" value={title} onChangeText={setTitle} maxLength={120} />
 
@@ -196,7 +198,7 @@ export default function IssueRecord() {
           {type === 'prescription' && (
             <>
               {items.map((it, i) => (
-                <View key={i} className="gap-3 rounded-2xl border border-line bg-card p-4">
+                <View key={i} className="gap-3 rounded-card border-[1.5px] border-line bg-card p-4">
                   <Text className="font-semibold text-ink">Medicine {i + 1}</Text>
                   <TextField label="Name *" value={it.name} onChangeText={(v) => updateItem(i, { name: v })} maxLength={100} />
                   <TextField label="Dose" value={it.dose} onChangeText={(v) => updateItem(i, { dose: v })} placeholder="500 mg" maxLength={50} />
@@ -226,7 +228,7 @@ export default function IssueRecord() {
             </>
           )}
 
-          {error && <Text className="text-red-700">{error}</Text>}
+          {error && <Text className="text-danger">{error}</Text>}
           <Button title={correcting ? 'Issue corrected version' : 'Issue'} loading={issue.isPending} onPress={onSubmit} />
           <Button title="Cancel" variant="secondary" onPress={() => router.back()} />
           <Text className="text-center text-xs text-muted">Sample data only. In an emergency, call 999.</Text>

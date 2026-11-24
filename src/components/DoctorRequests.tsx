@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
 
 import { Button } from '@/components/Button';
 import {
@@ -11,6 +12,7 @@ import {
   useDoctorInbox,
   type Consult,
 } from '@/lib/consults';
+import { SkeletonCard } from '@/components/Skeleton';
 
 function countdown(toIso: string, now: number) {
   const s = Math.max(0, Math.floor((new Date(toIso).getTime() - now) / 1000));
@@ -58,13 +60,13 @@ export function DoctorRequests({ userId, verified }: { userId: string; verified:
 
   return (
     <View className="gap-3">
-      <Text className="text-lg font-semibold text-ink">Incoming requests</Text>
-      {inbox.isLoading && <ActivityIndicator color="#0F766E" />}
-      {inbox.isError && <Text className="text-red-700">Could not load requests.</Text>}
-      {error && <Text className="text-red-700">{error}</Text>}
+      <Text className="text-lg font-extrabold text-ink">Incoming requests</Text>
+      {inbox.isLoading && <SkeletonCard />}
+      {inbox.isError && <Text className="text-danger">Could not load requests.</Text>}
+      {error && <Text className="text-danger">{error}</Text>}
 
       {!inbox.isLoading && requests.length === 0 && (
-        <View className="rounded-2xl border border-line bg-card p-4">
+        <View className="rounded-card border-[1.5px] border-line bg-card p-4">
           <Text className="text-sm text-muted">
             No requests right now. Stay online and new requests will appear here by themselves.
           </Text>
@@ -72,7 +74,7 @@ export function DoctorRequests({ userId, verified }: { userId: string; verified:
       )}
 
       {requests.map((c) => (
-        <View key={c.id} className="gap-2 rounded-2xl border border-line bg-card p-4">
+        <View key={c.id} className="gap-2 rounded-card border-[1.5px] border-line bg-card p-4">
           <View className="flex-row items-center justify-between">
             <Text className="font-semibold text-ink">{c.patient_name ?? 'Patient'}</Text>
             <Text className="text-xs text-muted">Expires in {countdown(c.expires_at, now)}</Text>
@@ -103,12 +105,12 @@ export function DoctorRequests({ userId, verified }: { userId: string; verified:
 
       {inProgress.length > 0 && (
         <>
-          <Text className="mt-2 text-lg font-semibold text-ink">In progress</Text>
+          <Text className="mt-2 text-lg font-extrabold text-ink">In progress</Text>
           {inProgress.map((c) => (
             <Pressable
               key={c.id}
               onPress={() => router.push(consultHref(c.id))}
-              className="min-h-[64px] gap-0.5 rounded-2xl border border-primary bg-primary-light p-4"
+              className="min-h-[64px] gap-0.5 rounded-card border-[1.5px] border-primary bg-primary-light p-4"
             >
               <Text className="font-semibold text-primary">{c.patient_name ?? 'Patient'}</Text>
               <Text className="text-sm text-ink" numberOfLines={1}>

@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -17,6 +18,7 @@ import {
   useReproposeVisit,
   useVisit,
 } from '@/lib/visits';
+import { SkeletonCard } from '@/components/Skeleton';
 
 const DAY_CHIPS = [
   { value: '1', label: 'Tomorrow' },
@@ -82,15 +84,15 @@ export default function SuggestVisit() {
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerClassName="gap-4 px-6 pb-10 pt-6" keyboardShouldPersistTaps="handled">
           <View>
-            <Text className="text-2xl font-bold text-ink">{changing ? 'Suggest a new time' : 'Suggest a follow-up'}</Text>
+            <Text className="text-2xl font-black text-ink">{changing ? 'Suggest a new time' : 'Suggest a follow-up'}</Text>
             <Text className="mt-1 text-muted">
               The patient will be asked to confirm, or to ask for another time. Times are Malaysia time, within 60 days.
             </Text>
           </View>
 
-          {changing && existing.isLoading && <ActivityIndicator color="#0F766E" />}
+          {changing && existing.isLoading && <SkeletonCard />}
           {changing && existing.data && (
-            <View className="gap-1 rounded-2xl border border-line bg-card p-4">
+            <View className="gap-1 rounded-card border-[1.5px] border-line bg-card p-4">
               <Text className="text-xs text-muted">Current time</Text>
               <Text className="text-ink">{formatVisitTime(existing.data.scheduled_at)}</Text>
               {existing.data.change_note ? (
@@ -133,7 +135,7 @@ export default function SuggestVisit() {
             maxLength={200}
           />
 
-          {error && <Text className="text-red-700">{error}</Text>}
+          {error && <Text className="text-danger">{error}</Text>}
           <Button
             title={changing ? 'Send the new time' : 'Send to the patient'}
             loading={propose.isPending || repropose.isPending}

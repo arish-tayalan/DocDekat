@@ -48,3 +48,4 @@ example
 # Firebase / FCM service-account keys (secret: upload to EAS, never commit)
 *firebase-adminsdk*.json
 docdekat-fcm*.json
+design-previews/

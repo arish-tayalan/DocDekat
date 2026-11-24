@@ -1,14 +1,17 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { EmptyState } from '@/components/EmptyState';
 import { TextField } from '@/components/TextField';
 import { useAuth } from '@/lib/auth';
 import { consultHref } from '@/lib/consults';
 import { statusLabel, useConsultHistory, useSetConsultHidden, type HistoryItem } from '@/lib/history';
+import { Icon } from '@/components/Icon';
+import { SkeletonCard } from '@/components/Skeleton';
 
 const MODE_LABEL = { chat: 'Chat', video: 'Video', clinic: 'Clinic visit' } as const;
 
@@ -59,10 +62,10 @@ export default function History() {
           className="h-11 w-11 items-center justify-center"
           accessibilityLabel="Back"
         >
-          <Ionicons name="chevron-back" size={24} color="#10201C" />
+          <Icon name="chevron-back" size={24} tone="ink" />
         </Pressable>
         <View className="flex-1">
-          <Text className="text-2xl font-bold text-ink">Past consults</Text>
+          <Text className="text-2xl font-black text-ink">Past consults</Text>
           <Text className="text-muted">Tap one to read it. The chat is closed.</Text>
         </View>
       </View>
@@ -72,7 +75,7 @@ export default function History() {
       )}
 
       {hiddenCount > 0 || showHidden ? (
-        <View className="flex-row items-center justify-between gap-3 rounded-2xl border border-line bg-card p-3">
+        <View className="flex-row items-center justify-between gap-3 rounded-card border-[1.5px] border-line bg-card p-3">
           <Text className="flex-1 text-sm text-ink">
             {showHidden ? 'Showing consults you removed from your list' : `${hiddenCount} removed from your list`}
           </Text>
@@ -82,9 +85,9 @@ export default function History() {
         </View>
       ) : null}
 
-      {history.isLoading && <ActivityIndicator color="#0F766E" />}
-      {history.isError && <Text className="text-red-700">Could not load your consults.</Text>}
-      {error && <Text className="text-red-700">{error}</Text>}
+      {history.isLoading && <SkeletonCard />}
+      {history.isError && <Text className="text-danger">Could not load your consults.</Text>}
+      {error && <Text className="text-danger">{error}</Text>}
     </View>
   );
 
@@ -97,10 +100,10 @@ export default function History() {
         contentContainerClassName="gap-3 px-6 pb-10 pt-4"
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
-          <View className="gap-2 rounded-2xl border border-line bg-card p-4">
+          <View className="gap-2 rounded-card border-[1.5px] border-line bg-card p-4">
             <Pressable onPress={() => router.push(consultHref(item.id))} className="gap-1" accessibilityRole="button">
               <View className="flex-row items-center justify-between gap-2">
-                <Text className="flex-1 text-base font-semibold text-ink">{item.other_name ?? 'Consult'}</Text>
+                <Text className="flex-1 text-base font-extrabold text-ink">{item.other_name ?? 'Consult'}</Text>
                 <Text className="text-xs text-muted">{dateText(item.completed_at ?? item.requested_at)}</Text>
               </View>
               <Text className="text-xs text-muted">
@@ -128,20 +131,32 @@ export default function History() {
         )}
         ListEmptyComponent={
           history.isLoading ? undefined : (
-            <View className="rounded-2xl border border-line bg-card p-4">
-              <Text className="text-sm text-muted">
-                {showHidden
-                  ? 'Nothing is hidden.'
+            <EmptyState
+              icon="chatbubbles-outline"
+              title={showHidden ? 'Nothing is hidden' : search.trim() ? 'No matches' : 'No past consults yet'}
+              text={
+                showHidden
+                  ? 'Consults you remove from your list will appear here.'
                   : search.trim()
                     ? 'No consults match that name.'
-                    : 'No past consults yet. Finished consults appear here.'}
-              </Text>
-            </View>
+                    : 'Finished consults appear here.'
+              }
+              actionLabel={showHidden ? 'Back to list' : search.trim() ? 'Clear search' : isDoctor ? undefined : 'Talk to a doctor'}
+              onAction={
+                showHidden
+                  ? () => setShowHidden(false)
+                  : search.trim()
+                    ? () => setSearch('')
+                    : isDoctor
+                      ? undefined
+                      : () => router.push('/symptoms')
+              }
+            />
           )
         }
         ListFooterComponent={
           <View className="mt-3 gap-3">
-            <View className="rounded-2xl border border-line bg-card p-4">
+            <View className="rounded-card border-[1.5px] border-line bg-card p-4">
               <Text className="text-sm text-muted">
                 "Remove from my list" only hides a consult for you. Nothing is deleted: your records, MCs and
                 prescriptions stay as they are, and the other person still sees the consult. In an emergency, call 999.

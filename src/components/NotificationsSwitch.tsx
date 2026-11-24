@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { AppSwitch } from '@/components/AppSwitch';
+import { Text } from '@/components/Text';
 
 import { pushSupported, pushUnavailableReason, usePushEnabled, useSetPushEnabled } from '@/lib/push';
 
@@ -23,7 +25,7 @@ export function NotificationsSwitch({ userId }: { userId: string }) {
   }
 
   return (
-    <View className="gap-2 rounded-2xl border border-line bg-card p-4">
+    <View className="gap-2 rounded-card border-[1.5px] border-line bg-card p-4">
       <View className="flex-row items-center gap-3">
         <View className="flex-1">
           <Text className="font-semibold text-ink">Notifications</Text>
@@ -31,16 +33,14 @@ export function NotificationsSwitch({ userId }: { userId: string }) {
             New requests, replies, documents and follow-ups. They never show symptoms, messages or diagnoses.
           </Text>
         </View>
-        <Switch
+        <AppSwitch
           value={on}
           disabled={!!unavailable || set.isPending || enabled.isLoading}
           onValueChange={change}
-          trackColor={{ false: '#8FA19C', true: '#0F766E' }}
-          thumbColor="#FFFFFF"
         />
       </View>
       {unavailable && <Text className="text-xs text-muted">{unavailable}</Text>}
-      {message && <Text className="text-sm text-red-700">{message}</Text>}
+      {message && <Text className="text-sm text-danger">{message}</Text>}
     </View>
   );
 }

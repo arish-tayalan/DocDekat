@@ -1,7 +1,9 @@
-import { ActivityIndicator, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/Text';
 
 import { VisitCard } from '@/components/VisitCard';
 import { isUpcoming, OPEN_VISIT, useMyVisits } from '@/lib/visits';
+import { SkeletonCard } from '@/components/Skeleton';
 
 // Doctor's Home: follow-ups that need attention or are coming up (updates live).
 export function DoctorFollowups({ userId }: { userId: string }) {
@@ -17,13 +19,13 @@ export function DoctorFollowups({ userId }: { userId: string }) {
 
   return (
     <View className="gap-3">
-      <Text className="text-lg font-semibold text-ink">
+      <Text className="text-lg font-extrabold text-ink">
         Follow-ups{needAction > 0 ? ` · ${needAction} need${needAction === 1 ? 's' : ''} a new time` : ''}
       </Text>
-      {visits.isLoading && <ActivityIndicator color="#0F766E" />}
-      {visits.isError && <Text className="text-red-700">Could not load follow-ups.</Text>}
+      {visits.isLoading && <SkeletonCard />}
+      {visits.isError && <Text className="text-danger">Could not load follow-ups.</Text>}
       {!visits.isLoading && sorted.length === 0 && (
-        <View className="rounded-2xl border border-line bg-card p-4">
+        <View className="rounded-card border-[1.5px] border-line bg-card p-4">
           <Text className="text-sm text-muted">
             No follow-ups yet. Suggest one from a consult, during it or up to 24 hours after it ends.
           </Text>

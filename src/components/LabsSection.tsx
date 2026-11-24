@@ -1,6 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
 
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
@@ -18,6 +18,8 @@ import {
   type PickedFile,
 } from '@/lib/labs';
 import { dmyToIso, prettyDate } from '@/lib/records';
+import { Icon } from '@/components/Icon';
+import { SkeletonCard } from '@/components/Skeleton';
 
 function LabRow({ lab }: { lab: LabUpload }) {
   const del = useDeleteLab();
@@ -49,10 +51,10 @@ function LabRow({ lab }: { lab: LabUpload }) {
   }
 
   return (
-    <View className="gap-2 rounded-2xl border border-line bg-card p-4">
+    <View className="gap-2 rounded-card border-[1.5px] border-line bg-card p-4">
       <View className="flex-row items-center gap-2">
-        <Ionicons name={lab.mime_type === 'application/pdf' ? 'document-text-outline' : 'image-outline'} size={20} color="#0F766E" />
-        <Text className="flex-1 text-base font-semibold text-ink">{lab.title}</Text>
+        <Icon name={lab.mime_type === 'application/pdf' ? 'document-text-outline' : 'image-outline'} size={20} tone="icon" />
+        <Text className="flex-1 text-base font-extrabold text-ink">{lab.title}</Text>
       </View>
       <Text className="text-xs text-muted">
         {lab.taken_on ? `Test date ${prettyDate(lab.taken_on)} · ` : ''}
@@ -69,7 +71,7 @@ function LabRow({ lab }: { lab: LabUpload }) {
       </View>
 
       {confirm && (
-        <View className="gap-2 rounded-xl bg-bronze-bg p-3">
+        <View className="gap-2 rounded-field bg-bronze-bg p-3">
           <Text className="text-sm text-bronze-fg">
             Delete this file? It is removed straight away, and your doctor can no longer see it.
           </Text>
@@ -84,7 +86,7 @@ function LabRow({ lab }: { lab: LabUpload }) {
         </View>
       )}
       {note && <Text className="text-xs text-muted">{note}</Text>}
-      {error && <Text className="text-xs text-red-700">{error}</Text>}
+      {error && <Text className="text-xs text-danger">{error}</Text>}
     </View>
   );
 }
@@ -136,7 +138,7 @@ export function LabsSection({ patientId }: { patientId?: string }) {
   return (
     <View className="gap-3">
       <View>
-        <Text className="text-lg font-semibold text-ink">Lab results</Text>
+        <Text className="text-lg font-extrabold text-ink">Lab results</Text>
         <Text className="mt-1 text-sm text-muted">
           Your own copies: PDF or photo, up to 5 MB each ({count} of {LAB_MAX_FILES}). A doctor can see them only during an
           active consult with you, and only if "Share with my doctor" is on in your profile. You can delete a file any time.
@@ -161,7 +163,7 @@ export function LabsSection({ patientId }: { patientId?: string }) {
       )}
 
       {pending && (
-        <View className="gap-3 rounded-2xl border border-primary bg-primary-light p-4">
+        <View className="gap-3 rounded-card border-[1.5px] border-primary bg-primary-light p-4">
           <Text className="font-semibold text-primary">{pending.kind === 'pdf' ? 'PDF ready' : 'Photo ready'}</Text>
           <TextField label="Title *" value={title} onChangeText={setTitle} placeholder="Blood test" maxLength={100} />
           <TextField
@@ -177,9 +179,9 @@ export function LabsSection({ patientId }: { patientId?: string }) {
         </View>
       )}
 
-      {error && <Text className="text-red-700">{error}</Text>}
-      {labs.isLoading && <ActivityIndicator color="#0F766E" />}
-      {labs.isError && <Text className="text-red-700">Could not load your lab results.</Text>}
+      {error && <Text className="text-danger">{error}</Text>}
+      {labs.isLoading && <SkeletonCard />}
+      {labs.isError && <Text className="text-danger">Could not load your lab results.</Text>}
       {!labs.isLoading && count === 0 && <Text className="text-sm text-muted">No lab results yet.</Text>}
 
       {(labs.data ?? []).map((l) => (

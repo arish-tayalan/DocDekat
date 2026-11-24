@@ -1,8 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppearanceSection } from '@/components/AppearanceSection';
+import { AppSwitch } from '@/components/AppSwitch';
 import { Button } from '@/components/Button';
 import { Checkbox } from '@/components/Checkbox';
 import { Chips } from '@/components/Chips';
@@ -23,6 +26,7 @@ import {
   type PatientHealth,
 } from '@/lib/health';
 import { supabase } from '@/lib/supabase';
+import { SkeletonCard } from '@/components/Skeleton';
 
 const BLOOD_OPTIONS = BLOOD_TYPES.map((b) => ({ value: b, label: b }));
 
@@ -174,7 +178,7 @@ export default function Profile() {
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerClassName="gap-4 px-6 pb-10 pt-6" keyboardShouldPersistTaps="handled">
           <View>
-            <Text className="text-2xl font-bold text-ink">{isPatient ? 'Health profile' : 'Profile'}</Text>
+            <Text className="text-2xl font-black text-ink">{isPatient ? 'Health profile' : 'Profile'}</Text>
             <Text className="mt-1 text-muted">{session?.user.email}</Text>
           </View>
 
@@ -193,7 +197,7 @@ export default function Profile() {
           )}
 
           {isPatient && !health.isLoading && missingOptionalHealth(health.data).length > 0 && (
-            <View className="gap-1 rounded-2xl border border-line bg-primary-light p-4">
+            <View className="gap-1 rounded-card border-[1.5px] border-line bg-primary-light p-4">
               <Text className="font-semibold text-primary">Help your doctor help you</Text>
               <Text className="text-sm text-ink">
                 Optional, but it makes consults safer: add {missingOptionalHealth(health.data).join(', ')}.
@@ -201,15 +205,15 @@ export default function Profile() {
             </View>
           )}
 
-          {isPatient && health.isLoading && <ActivityIndicator color="#0F766E" />}
+          {isPatient && health.isLoading && <SkeletonCard />}
 
           {isPatient && health.isError && (
-            <Text className="text-red-700">Could not load your health profile. Pull to retry by reopening this tab.</Text>
+            <Text className="text-danger">Could not load your health profile. Pull to retry by reopening this tab.</Text>
           )}
 
           {isPatient && !health.isLoading && (
             <>
-              <Text className="mt-2 text-lg font-semibold text-ink">About you</Text>
+              <Text className="mt-2 text-lg font-extrabold text-ink">About you</Text>
               <TextField
                 label={age !== null ? `Date of birth * (age ${age})` : 'Date of birth *'}
                 value={dob}
@@ -229,7 +233,7 @@ export default function Profile() {
                 </View>
               </View>
 
-              <Text className="mt-2 text-lg font-semibold text-ink">Medical</Text>
+              <Text className="mt-2 text-lg font-extrabold text-ink">Medical</Text>
               <Checkbox label="No known allergies *" checked={noAllergies} onChange={setNoAllergies} />
               {!noAllergies && (
                 <TextField
@@ -250,7 +254,7 @@ export default function Profile() {
                 className="min-h-[110px] py-3"
               />
 
-              <Text className="mt-2 text-lg font-semibold text-ink">Emergency contact</Text>
+              <Text className="mt-2 text-lg font-extrabold text-ink">Emergency contact</Text>
               <TextField label="Name" value={emName} onChangeText={setEmName} />
               <TextField
                 label="Relationship"
@@ -266,26 +270,23 @@ export default function Profile() {
                 placeholder="+60 12-345 6789"
               />
 
-              <View className="flex-row items-center gap-3 rounded-2xl border border-line bg-card p-4">
+              <View className="flex-row items-center gap-3 rounded-card border-[1.5px] border-line bg-card p-4">
                 <View className="flex-1">
                   <Text className="font-semibold text-ink">Share with my doctor</Text>
                   <Text className="mt-0.5 text-xs text-muted">
                     Only a doctor in your active consult can see this, and only while this is on.
                   </Text>
                 </View>
-                <Switch
-                  value={share}
-                  onValueChange={setShare}
-                  trackColor={{ false: '#8FA19C', true: '#0F766E' }}
-                  thumbColor="#FFFFFF"
-                />
+                <AppSwitch value={share} onValueChange={setShare} />
               </View>
             </>
           )}
 
+          <AppearanceSection />
+
           {userId && <NotificationsSwitch userId={userId} />}
 
-          {error && <Text className="text-red-700">{error}</Text>}
+          {error && <Text className="text-danger">{error}</Text>}
           {saved && <Text className="text-primary">Saved.</Text>}
 
           <Button title="Save" onPress={onSave} loading={saving} />

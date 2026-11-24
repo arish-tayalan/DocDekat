@@ -1,16 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -34,6 +25,8 @@ import {
   useSendMessage,
   type Consult,
 } from '@/lib/consults';
+import { Icon } from '@/components/Icon';
+import { SkeletonCard } from '@/components/Skeleton';
 
 function useNow(everyMs = 1000) {
   const [now, setNow] = useState(Date.now());
@@ -59,15 +52,15 @@ function PatientHealthCard({ consult }: { consult: Consult }) {
   const h = health.data;
 
   return (
-    <View className="rounded-2xl border border-line bg-card">
+    <View className="rounded-card border-[1.5px] border-line bg-card">
       <Pressable onPress={() => setOpen((o) => !o)} className="min-h-[48px] flex-row items-center gap-2 px-4">
-        <Ionicons name="heart-outline" size={20} color="#0F766E" />
+        <Icon name="heart-outline" size={20} tone="icon" />
         <Text className="flex-1 font-semibold text-ink">Patient health summary</Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color="#4B5B57" />
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} tone="muted" />
       </Pressable>
       {open && (
         <View className="gap-1 px-4 pb-4">
-          {health.isLoading && <ActivityIndicator color="#0F766E" />}
+          {health.isLoading && <SkeletonCard />}
           {!health.isLoading && !h && (
             <Text className="text-sm text-muted">This patient is not sharing health details.</Text>
           )}
@@ -157,7 +150,7 @@ export default function ConsultScreen() {
   if (consultQuery.isLoading) {
     return (
       <SafeAreaView edges={['top']} className="flex-1 items-center justify-center bg-bg">
-        <ActivityIndicator color="#0F766E" />
+        <SkeletonCard />
       </SafeAreaView>
     );
   }
@@ -191,10 +184,10 @@ export default function ConsultScreen() {
         {/* Header */}
         <View className="flex-row items-center gap-2 border-b border-line bg-card px-4 py-3">
           <Pressable onPress={leave} className="h-11 w-11 items-center justify-center" accessibilityLabel="Back">
-            <Ionicons name="chevron-back" size={24} color="#10201C" />
+            <Icon name="chevron-back" size={24} tone="ink" />
           </Pressable>
           <View className="flex-1">
-            <Text className="text-base font-semibold text-ink">{otherName ?? 'Consult'}</Text>
+            <Text className="text-base font-extrabold text-ink">{otherName ?? 'Consult'}</Text>
             <Text className="text-xs text-muted">
               {isDoctor ? 'Patient' : consult.doctor_clinic ?? consult.doctor_specialty ?? 'Doctor'} ·{' '}
               {consult.mode === 'clinic' ? 'Clinic visit' : consult.mode === 'video' ? 'Video' : 'Chat'}
@@ -209,13 +202,13 @@ export default function ConsultScreen() {
           contentContainerClassName="gap-2 px-4 py-4"
           ListHeaderComponent={
             <View className="mb-2 gap-3">
-              <View className="gap-1 rounded-2xl border border-line bg-card p-4">
+              <View className="gap-1 rounded-card border-[1.5px] border-line bg-card p-4">
                 <Text className="text-xs font-semibold uppercase text-muted">Symptoms · {consult.duration}</Text>
                 <Text className="text-ink">{consult.symptoms}</Text>
               </View>
 
               {statusLine !== '' && (
-                <View className="gap-2 rounded-2xl border border-line bg-primary-light p-4">
+                <View className="gap-2 rounded-card border-[1.5px] border-line bg-primary-light p-4">
                   <Text className="font-semibold text-primary">{statusLine}</Text>
                   {waiting && (
                     <Text className="text-sm text-ink">
@@ -256,7 +249,7 @@ export default function ConsultScreen() {
                 <Button title="Leave consult" variant="secondary" onPress={() => setConfirmLeave(true)} />
               )}
               {!isDoctor && chatOpen && confirmLeave && (
-                <View className="gap-2 rounded-2xl border border-line bg-card p-4">
+                <View className="gap-2 rounded-card border-[1.5px] border-line bg-card p-4">
                   <Text className="text-ink">Leave this consult? The chat will close for both of you.</Text>
                   <View className="flex-row gap-3">
                     <View className="flex-1">
@@ -308,9 +301,9 @@ export default function ConsultScreen() {
           renderItem={({ item }) => {
             const mine = item.sender_id === me;
             return (
-              <View className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${mine ? 'self-end bg-primary' : 'self-start border border-line bg-card'}`}>
-                <Text className={mine ? 'text-white' : 'text-ink'}>{item.body}</Text>
-                <Text className={`mt-1 text-[10px] ${mine ? 'text-white/70' : 'text-muted'}`}>
+              <View className={`max-w-[80%] rounded-card px-4 py-2.5 ${mine ? 'self-end bg-header' : 'self-start border-[1.5px] border-line bg-card'}`}>
+                <Text className={mine ? 'text-header-ink' : 'text-ink'}>{item.body}</Text>
+                <Text className={`mt-1 text-[10px] ${mine ? 'text-header-muted' : 'text-muted'}`}>
                   {new Date(item.created_at).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' })}
                 </Text>
               </View>
@@ -318,7 +311,7 @@ export default function ConsultScreen() {
           }}
         />
 
-        {error && <Text className="px-4 pb-2 text-red-700">{error}</Text>}
+        {error && <Text className="px-4 pb-2 text-danger">{error}</Text>}
 
         {/* Composer: only while the consult is accepted or active */}
         {chatOpen ? (
@@ -328,20 +321,19 @@ export default function ConsultScreen() {
                 value={text}
                 onChangeText={setText}
                 placeholder="Type a message"
-                placeholderTextColor="#8FA19C"
                 multiline
                 maxLength={2000}
-                className="max-h-28 min-h-[44px] flex-1 rounded-xl border border-line bg-bg px-3 py-2.5 text-ink"
+                className="max-h-28 min-h-[44px] flex-1 rounded-field border-[1.5px] border-line bg-bg px-3 py-2.5 text-ink"
               />
               <Pressable
                 onPress={onSend}
                 disabled={!text.trim() || send.isPending}
                 accessibilityLabel="Send"
-                className={`h-11 w-11 items-center justify-center rounded-xl bg-primary ${
+                className={`h-11 w-11 items-center justify-center rounded-full bg-accent ${
                   !text.trim() || send.isPending ? 'opacity-50' : ''
                 }`}
               >
-                <Ionicons name="send" size={18} color="#fff" />
+                <Icon name="send" size={18} tone="accent-ink" />
               </Pressable>
             </View>
             {isDoctor && (

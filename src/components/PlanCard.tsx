@@ -1,10 +1,12 @@
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/Text';
 
 import { Button } from '@/components/Button';
 import { RecordCard } from '@/components/RecordCard';
 import type { Consult } from '@/lib/consults';
 import { canIssueRecords, useConsultRecords } from '@/lib/records';
+import { SkeletonCard } from '@/components/Skeleton';
 
 // "Doctor's plan" inside the consult: the summary, MC and prescription issued so far.
 // Doctors also get the buttons to issue or correct them.
@@ -21,10 +23,10 @@ export function PlanCard({ consult, isDoctor, myId }: { consult: Consult; isDoct
   if (!isDoctor && list.length === 0 && !records.isLoading) return null;
 
   return (
-    <View className="gap-3 rounded-2xl border border-primary bg-primary-light p-4">
-      <Text className="text-base font-semibold text-primary">Doctor's plan</Text>
-      {records.isLoading && <ActivityIndicator color="#0F766E" />}
-      {records.isError && <Text className="text-sm text-red-700">Could not load the plan.</Text>}
+    <View className="gap-3 rounded-card border-[1.5px] border-primary bg-primary-light p-4">
+      <Text className="text-base font-extrabold text-primary">Doctor's plan</Text>
+      {records.isLoading && <SkeletonCard />}
+      {records.isError && <Text className="text-sm text-danger">Could not load the plan.</Text>}
 
       {list.length === 0 && isDoctor && !records.isLoading && (
         <Text className="text-sm text-ink">
