@@ -58,5 +58,7 @@ design-previews/
 # more key files and local tool folders
 service-account*.json
 .wrangler/
-.claude/settings.local.json
-.claude/launch.json
+
+# local AI assistant notes and settings (kept on this machine only)
+CLAUDE.md
+.claude/

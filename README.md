@@ -182,6 +182,11 @@ Builds, deployment, push set-up and admin commands are in [docs/OPERATIONS.md](d
 - A development-only `ROUTE_NAMES_CHANGED` warning can appear after refreshing some tabs in the browser.
 - Sample doctors have made-up ratings.
 
+## How it was built
+
+Developed with AI-assisted tooling (Claude Code). Requirements, architecture, security design, testing and
+review by me.
+
 ## Licence
 
 All rights reserved. The code is public for viewing; no permission is given to copy, change or
