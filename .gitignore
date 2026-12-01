@@ -49,3 +49,14 @@ example
 *firebase-adminsdk*.json
 docdekat-fcm*.json
 design-previews/
+
+# any other env file (only the example is committed)
+.env.*
+*.env
+!.env.example
+
+# more key files and local tool folders
+service-account*.json
+.wrangler/
+.claude/settings.local.json
+.claude/launch.json
